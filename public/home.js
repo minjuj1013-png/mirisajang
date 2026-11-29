@@ -24,7 +24,12 @@
   // 뒤로 갔다 와도 입력과 결과가 남도록 화면 밖에 잠시 보관해요(새로고침하면 사라져요).
   var saved = { form: { capital: null, region: { sido: '', sigungu: '' }, staff: '' }, res: { phase: 'idle' }, selected: null, filter: 'all', token: 0 };
 
-  function brandName(n) { return String(n || '').replace(/\s*\(.*\)\s*$/, ''); } // '예시 브랜드 가 (치킨)' -> '예시 브랜드 가'
+  function brandName(n) { return String(n || '').replace(/\s*\(.*\)\s*$/, ''); } // 서버가 준 이름 뒤에 괄호 설명이 붙어 있으면 괄호 앞까지만 써요
+  // 같은 조건으로 다시 제출해도 고친 값이 남도록 화면 밖에 보관해요(조건이 바뀌면 비워요).
+  var ovStore = {};
+  function inputKey(i) { return [i.capital, i.region, i.district || '', i.staff].join('|'); }
+  function hasVals(o) { return Object.keys(o || {}).some(function (k) { return o[k] != null; }); }
+  function markOf(r) { return r.phase === 'done' ? 'done' + r.token : (r.phase === 'idle' ? '' : r.phase + (r.run || 0)); }
   function brandInitial(n) { var p = brandName(n).split(' '); return p[p.length - 1].charAt(0); }
   function BrandLogo(props) {
     var brand = props.brand, failed = useState(false), logo = BRAND_LOGOS[brand.id];
@@ -116,7 +121,7 @@
         ORDER.map(function (k) {
           return counts[k] ? h('span', { key: k, className: 'sbar__seg sbar__seg--' + k, style: { flexGrow: counts[k] } }, counts[k]) : null;
         })),
-      h('ul', { className: 'sbar__legend' }, ORDER.map(function (k) {
+      h('ul', { className: 'sbar__legend' }, ORDER.filter(function (k) { return counts[k]; }).map(function (k) {
         return h('li', { key: k }, h('span', { className: 'sbar__sw sbar__sw--' + k, 'aria-hidden': 'true' }), T.r.countText[k] + ' ', h('b', { className: 'ms-num' }, (counts[k] || 0) + '개'));
       })));
   }
@@ -167,9 +172,9 @@
       h(C.LockedBlur, {
         title: T.teaser.lockTitle, description: T.teaser.lockDesc, minHeight: 420,
         badge: h(C.Badge, { tone: 'neutral' }, T.p.badge),
-        action: h(C.Button, { onClick: toPremium }, T.teaser.button)
+        action: h(C.Button, { variant: 'secondary', onClick: toPremium }, T.teaser.button)
       },
-        h('div', { className: 'teaser__body' },
+        h('div', { className: 'teaser__body sample-mask' },
           h(C.StackedBar, { title: T.teaser.costTitle, items: dummy }),
           h(C.BarCompare, { title: T.teaser.compareTitle, items: cmp, max: 2 }),
           h('div', { className: 'teaser__row' },
@@ -195,9 +200,10 @@
     var ls = useState(props.initial ? 'done' : 'loading'); // loading | done | fail  (처음 불러오기)
     var busy = useState('idle'); // idle | busy | done | fail  (다시 계산)
     var failMsg = useState('');
-    var ov = useState({});       // { 항목키: 숫자 | null }
+    var dk = inputKey(input) + ':' + card.id;
+    var ov = useState(ovStore[dk] || {});       // { 항목키: 숫자 | null }
     var showTrace = useState(false);
-    var ovRef = useRef({});
+    var ovRef = useRef(ovStore[dk] || {});
     var timer = useRef(null);
     var seq = useRef(0);
     var pendingKey = useRef(null);
@@ -216,11 +222,11 @@
     }
 
     useEffect(function () {
-      if (props.initial) return undefined;
       var alive = true;
+      if (props.initial) { if (hasVals(ovRef.current)) recalc(ovRef.current); return undefined; }
       API.estimate(basePayload()).then(function (r) {
         if (!alive) return;
-        if (r.ok && r.data) { es[1](r.data); ls[1]('done'); } else { ls[1]('fail'); }
+        if (r.ok && r.data) { es[1](r.data); ls[1]('done'); if (hasVals(ovRef.current)) recalc(ovRef.current); } else { ls[1]('fail'); }
       });
       return function () { alive = false; };
     }, []);
@@ -245,6 +251,7 @@
       var next = Object.assign({}, ovRef.current);
       next[key] = v;
       ovRef.current = next;
+      ovStore[dk] = next;
       ov[1](next);
       pendingKey.current = key;
       clearTimeout(timer.current);
@@ -253,6 +260,7 @@
     function revertAll() {
       clearTimeout(timer.current);
       ovRef.current = {};
+      ovStore[dk] = {};
       ov[1]({});
       pendingKey.current = null;
       recalc({});
@@ -290,10 +298,88 @@
       breakEl = h(C.BreakevenGauge, { title: T.d.breakTitle });
     }
 
+    // 값 고치기 / 출처 / 용어 (숫자가 있을 때와 없을 때 모두 같은 모양으로 써요)
+    var editCard = h(C.Card, { tone: 'emphasis', className: 'edit-card' },
+      h('h4', { className: 'heading-2', style: { margin: 0 } }, T.d.editTitle),
+      h('p', { className: 'body ink-muted', style: { margin: 0 } }, T.d.editLede),
+      h(C.Notice, { tone: 'info' }, T.d.notSaved),
+      anyEdited ? h('div', null, h(C.Button, { variant: 'secondary', size: 'sm', onClick: revertAll }, T.d.revertAll)) : null,
+      h('div', { className: 'edit-grid' }, fields.map(function (f) {
+        var v = vals[f.key] == null ? null : vals[f.key];
+        var err = errorOf(f, v);
+        var edited = v != null && !err;
+        var isMissing = missing.indexOf(f.label) >= 0;
+        return h('div', { key: f.key, className: 'edit-item' },
+          h(C.NumberField, {
+            id: 'ov-' + f.key, label: f.label, unit: f.unit, value: v, placeholder: T.d.defaultPlaceholder,
+            error: err ? '오류: ' + err : undefined,
+            hint: (isMissing && !otherMissing.length ? T.d.missingHint + ' ' : '') + '허용 범위 ' + limitText(f) + '. ' + T.d.numOnly,
+            onChange: function (n) { edit(f.key, n); }
+          }),
+          edited ? h('div', { className: 'edit-item__tag' },
+            h(C.Badge, { tone: 'neutral' }, T.d.editedBadge),
+            h(C.Button, { variant: 'link', size: 'sm', onClick: function () { edit(f.key, null); var el = document.getElementById('ov-' + f.key); if (el) el.focus(); } }, T.d.revert)) : null);
+      })),
+      h('div', { role: 'status', className: 'body-sm' }, statusLine ? h('div', { className: 'ink-muted' }, statusLine) : null, hasErr ? h('div', null, T.d.skippedErr) : null),
+      busy[0] === 'fail' ? h(C.Notice, { tone: 'danger' }, failMsg[0]) : null);
+
+    // 출처: 출처·상태가 같은 항목은 한 줄로 묶고, 다른 항목(인건비 하한 등)만 따로 보여 줘요.
+    var groups = {}, order = [];
+    (est.trace || []).forEach(function (raw) {
+      var t = traceView(raw), k = t.source + '|' + t.status + '|' + t.year + '|' + t.note;
+      if (!t.note) { if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(t); } else { order.push(t); }
+    });
+    function dl(rows) {
+      var kids = [];
+      rows.forEach(function (r, j) { kids.push(h('dt', { key: 't' + j, className: 'body-sm ink-muted' }, r[0]), h('dd', { key: 'd' + j, className: 'body' }, r[1])); });
+      return h('dl', null, kids);
+    }
+    var traceBlock = showTrace[0] ? h('div', { 'aria-live': 'polite', className: 'trace-wrap' },
+      h('p', { className: 'body-sm ink-muted', style: { margin: '0 0 8px' } }, T.d.sourceLede),
+      h('ul', { className: 'trace' }, order.map(function (o, i) {
+        if (typeof o === 'string') {
+          var g = groups[o], f0 = g[0];
+          var rows = [['항목', g.map(function (x) { return x.item; }).join(', ')]];
+          if (f0.source) rows.push(['출처', f0.source]);
+          if (f0.year != null) rows.push([T.d.sourceYear, f0.year + '년']);
+          rows.push([T.d.sourceStatus, f0.status]);
+          return h('li', { key: i }, g.length > 1 ? h('p', { className: 'body-sm ink-muted', style: { margin: '0 0 4px' } }, T.d.sourceGroup(g.length)) : null, dl(rows));
+        }
+        var rows2 = [['항목', o.item], ['출처', o.source]];
+        if (o.year != null) rows2.push([T.d.sourceYear, o.year + '년']);
+        rows2.push([T.d.sourceStatus, o.status]);
+        if (o.note) rows2.push(['설명', o.note]);
+        return h('li', { key: i }, dl(rows2));
+      }))) : null;
+    var tail = [
+      h('div', { className: 'row', key: 'src' },
+        h(C.Button, { variant: 'link', onClick: function () { showTrace[1](!showTrace[0]); } }, showTrace[0] ? T.d.sourceClose : T.d.sourceOpen)),
+      traceBlock ? h(React.Fragment, { key: 'trace' }, traceBlock) : null,
+      h('div', { className: 'glossary', key: 'gl' },
+        h('h4', { className: 'heading-3', style: { margin: 0 } }, T.d.glossaryTitle),
+        h('p', { className: 'body-sm ink-muted', style: { margin: '4px 0 8px' } }, T.d.glossaryLede),
+        h(U.Glossary, { terms: U.buildGlossary(opts) }))
+    ];
+
+    // 숫자를 만들지 않은 상태: '자료 부족'을 되풀이하지 않고, 없는 항목과 이유를 설명해요.
+    if (insufficient) {
+      var brandCause = otherMissing.length > 0;
+      return h('div', { className: 'detail' },
+        head,
+        est.opening_cost ? h('div', { className: 'detail-grid' }, h(PublishedOpening, { opening: est.opening_cost, capital: input.capital })) : null,
+        h(C.Notice, { tone: 'info', title: T.d.noNumbersTitle },
+          h('div', null, T.d.noNumbersList),
+          missing.length ? h('div', null, T.d.noNumbersMissing(missing)) : null,
+          h('div', null, brandCause ? T.d.causeBrand : T.d.causeRegion)),
+        labor ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.d.laborRef(C.fmt.range(labor.low, labor.high), U.wonText(labor.min_wage_monthly_won))) : null,
+        h(C.Notice, { tone: 'warn' }, T.d.contract),
+        brandCause ? null : editCard,
+        tail);
+    }
+
+    var districtPicked = input.district && input.district !== '__all';
     return h('div', { className: 'detail' },
       head,
-      insufficient ? h(C.Notice, { tone: 'info', title: T.d.insufficientTitle },
-        otherMissing.length ? T.d.insufficientOther(otherMissing) : T.d.insufficientFix(missing.length ? missing : ['일부 항목'])) : null,
       est.status === 'ok_user_values' ? h(C.Notice, { tone: 'info', title: T.d.userValuesTitle }, T.d.userValues) : null,
       overridden.length ? h(C.Notice, { tone: 'info', title: T.d.editedTitle }, T.d.editedBody(overNames)) : null,
       h('div', { className: 'detail-grid' },
@@ -317,7 +403,7 @@
         h(C.Card, null,
           h(C.AccuracyMeter, { level: acc.level, label: T.d.accLabel, texts: T.d.accTexts }),
           acc.level <= 1 ? h('p', { className: 'body-sm', style: { margin: '8px 0 0' } }, T.d.accLow) : null,
-          !est.opening_cost && est.geo && est.geo.note ? h('p', { className: 'body-sm ink-muted', style: { margin: '8px 0 0' } }, U.clean(est.geo.note) + '.') : null)),
+          districtPicked ? h('p', { className: 'body-sm ink-muted', style: { margin: '8px 0 0' } }, T.d.accDistrict) : null)),
       h(C.Notice, { tone: 'warn' }, T.d.contract),
       labor && labor.below_min_wage ? h(C.Notice, { tone: 'warn' }, T.d.belowMinWage) : null,
       h('div', { className: 'incl-grid' },
@@ -329,51 +415,8 @@
           h('p', { className: 'body-sm ink-muted', style: { margin: '0 0 8px' } }, T.d.excludedLede),
           h('ul', { className: 'list-bullets' }, (props.excluded || []).map(function (c, i) { return h('li', { key: i }, U.clean(c)); })))),
       est.opening_cost ? null : h('p', { className: 'body-sm', style: { margin: 0 } }, T.d.paidNote + (props.brandNote ? ' ' + U.clean(props.brandNote) : '')),
-
-      // 값 고치기
-      h(C.Card, { tone: 'emphasis', className: 'edit-card' },
-        h('h4', { className: 'heading-2', style: { margin: 0 } }, T.d.editTitle),
-        h('p', { className: 'body ink-muted', style: { margin: 0 } }, T.d.editLede),
-        h(C.Notice, { tone: 'info' }, T.d.notSaved),
-        anyEdited ? h('div', null, h(C.Button, { variant: 'secondary', size: 'sm', onClick: revertAll }, T.d.revertAll)) : null,
-        h('div', { className: 'edit-grid' }, fields.map(function (f) {
-          var v = vals[f.key] == null ? null : vals[f.key];
-          var err = errorOf(f, v);
-          var edited = v != null && !err;
-          var isMissing = missing.indexOf(f.label) >= 0;
-          return h('div', { key: f.key, className: 'edit-item' },
-            h(C.NumberField, {
-              id: 'ov-' + f.key, label: f.label, unit: f.unit, value: v, placeholder: T.d.defaultPlaceholder,
-              error: err ? '오류: ' + err : undefined,
-              hint: (isMissing && !otherMissing.length ? T.d.missingHint + ' ' : '') + '허용 범위 ' + limitText(f) + '. ' + T.d.numOnly,
-              onChange: function (n) { edit(f.key, n); }
-            }),
-            edited ? h('div', { className: 'edit-item__tag' },
-              h(C.Badge, { tone: 'neutral' }, T.d.editedBadge),
-              h(C.Button, { variant: 'link', size: 'sm', onClick: function () { edit(f.key, null); var el = document.getElementById('ov-' + f.key); if (el) el.focus(); } }, T.d.revert)) : null);
-        })),
-        h('div', { role: 'status', className: 'body-sm' }, statusLine ? h('div', { className: 'ink-muted' }, statusLine) : null, hasErr ? h('div', null, T.d.skippedErr) : null),
-        busy[0] === 'fail' ? h(C.Notice, { tone: 'danger' }, failMsg[0]) : null),
-
-      // 출처 + 용어
-      h('div', { className: 'row' },
-        h(C.Button, { variant: 'link', onClick: function () { showTrace[1](!showTrace[0]); } }, showTrace[0] ? T.d.sourceClose : T.d.sourceOpen)),
-      showTrace[0] ? h('div', { 'aria-live': 'polite', className: 'trace-wrap' },
-        h('p', { className: 'body-sm ink-muted', style: { margin: '0 0 8px' } }, T.d.sourceLede),
-        h('ul', { className: 'trace' }, (est.trace || []).map(function (raw, i) {
-          var t = traceView(raw);
-          var rows = [['항목', t.item], ['출처', t.source]];
-          if (t.year != null) rows.push([T.d.sourceYear, t.year + '년']);
-          rows.push([T.d.sourceStatus, t.status]);
-          if (t.note) rows.push(['설명', t.note]);
-          var kids = [];
-          rows.forEach(function (r, j) { kids.push(h('dt', { key: 't' + j, className: 'body-sm ink-muted' }, r[0]), h('dd', { key: 'd' + j, className: 'body' }, r[1])); });
-          return h('li', { key: i }, h('dl', null, kids));
-        }))) : null,
-      h('div', { className: 'glossary' },
-        h('h4', { className: 'heading-3', style: { margin: 0 } }, T.d.glossaryTitle),
-        h('p', { className: 'body-sm ink-muted', style: { margin: '4px 0 8px' } }, T.d.glossaryLede),
-        h(U.Glossary, { terms: U.buildGlossary(opts) })));
+      editCard,
+      tail);
   }
 
   // ---------- 결과 영역 ----------
@@ -399,14 +442,15 @@
     } else if (res.phase === 'error') {
       body = h('div', { className: 'stack-lg' },
         h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.failTitle),
-        h(C.Notice, { tone: 'danger' }, res.error || T.loadFail),
+        h(C.Notice, { tone: 'danger' }, T.loadFail),
         h('div', null, h(C.Button, { variant: 'secondary', onClick: props.onRetry }, T.retry)));
     } else {
       var d = res.data;
       var cards = d.brands || [];
       var counts = d.counts || {};
       var geo = d.geo || {};
-      var filter = props.filter;
+      var filter = props.filter !== 'all' && !(props.filter === 'insufficient' ? counts.insufficient : counts[props.filter]) ? 'all' : props.filter;
+      var allMissing = cards.length > 0 && counts.insufficient === cards.length;
       var filtered = cards.filter(function (c) {
         if (filter === 'all') return true;
         if (filter === 'insufficient') return !c.fit;
@@ -434,8 +478,21 @@
       var regionText = geo.region_label || '';
       if (geo.district_label && geo.district_code && geo.district_code !== '__all') regionText += ' ' + geo.district_label;
       var filterOpts = [{ value: 'all', label: T.r.filterAll + ' ' + cards.length }].concat(ORDER.map(function (k) {
-        return { value: k, label: T.r.countText[k] + ' ' + (counts[k] || 0) };
+        return { value: k, label: T.r.countText[k] + ' ' + (counts[k] || 0), disabled: !counts[k] };
       }));
+      function toCards() { var g = document.getElementById('brand-grid'); U.scrollToEl(g); var b = g && g.querySelector('button'); if (b) setTimeout(function () { b.focus({ preventScroll: true }); }, 400); }
+      if (allMissing) { // 모든 브랜드가 자료 부족이면 숫자 대신 안내만 보여 줘요
+        body = h('div', { className: 'stack-lg' },
+          h('div', { className: 'result__top' },
+            h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.title),
+            h(C.Button, { variant: 'link', onClick: props.onChange }, T.r.change)),
+          h('div', { className: 'stack' },
+            h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
+              h('li', null, T.r.chipCapital(man(d.capital) + ' 원')), h('li', null, regionText), h('li', null, T.r.chipStaff(d.staff))),
+            h(C.Notice, { tone: 'info', title: T.r.allMissingTitle }, T.r.allMissing),
+            h('div', null, h(C.Button, { variant: 'secondary', onClick: props.onChange }, T.r.changeRegion))));
+        return h('section', { id: 'result', className: 'result', 'aria-labelledby': 'result-title' }, h('div', { className: 'ms-container' }, body));
+      }
       body = h('div', { className: 'stack-lg' },
         h('div', { className: 'result__top' },
           h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.title),
@@ -484,10 +541,11 @@
           }, '브랜드 더보기 (+' + Math.min(BRAND_PAGE_SIZE, remaining) + '곳)')) : null),
         // 4. 자세히
         h('section', { id: 'detail', className: 'detail-section', 'aria-labelledby': 'detail-heading' },
-          h('h3', { className: 'heading-2', id: 'detail-heading' }, T.d.title),
+          h('div', { className: 'result__top' }, h('h3', { className: 'heading-2', id: 'detail-heading' }, T.d.title),
+            h(C.Button, { variant: 'link', onClick: toCards }, T.r.toCards)),
           sel
             ? h(BrandDetail, {
-              key: res.token + ':' + sel.id, card: sel, opts: opts, input: res.input,
+              key: inputKey(res.input) + ':' + sel.id, card: sel, opts: opts, input: res.input,
               initial: res.initial && res.initial.id === sel.id ? res.initial.data : null,
               excluded: d.excluded_costs, brandNote: d.brand_note
             })
@@ -515,8 +573,8 @@
     var fl = useState(saved.filter);
     var live = useState('');
     var srv = useState('');
-    var seq = useRef(0);
-    var scrolled = useRef(saved.token); // 이미 스크롤한 결과 번호(다시 들어왔을 때는 스크롤하지 않아요)
+    var seq = useRef(saved.run || 0);
+    var scrolled = useRef(markOf(saved.res)); // 이미 스크롤한 상태(다시 들어왔을 때는 스크롤하지 않아요)
 
     useEffect(function () { saved.form = form; }, [form]);
     useEffect(function () { saved.res = res; saved.token = res.token || saved.token; }, [res]);
@@ -525,8 +583,9 @@
 
     // 지역 목록: { 시·도 이름: [시·군·구 글자...] }
     var regionObj = {};
-    opts.regions.forEach(function (r) { regionObj[r.name] = r.children.map(function (c) { return c.label; }); });
-    function regionByName(name) { return opts.regions.filter(function (r) { return r.name === name; })[0]; }
+    function dispName(r) { return r.name + (r.accuracy_level === 0 ? T.s1.pending : ''); } // 손익 자료가 없는 지역은 이름 뒤에 표시해요(선택은 가능)
+    opts.regions.forEach(function (r) { regionObj[dispName(r)] = r.children.map(function (c) { return c.label; }); });
+    function regionByName(name) { return opts.regions.filter(function (r) { return dispName(r) === name; })[0]; }
 
     function touch(field) {
       if (API.onceFlag('input_started')) API.event('input_started');
@@ -560,7 +619,8 @@
     function runRecommend(payload) {
       seq.current += 1;
       var mine = seq.current;
-      rs[1]({ phase: 'loading', input: payload, token: saved.token });
+      saved.run = mine;
+      rs[1]({ phase: 'loading', input: payload, token: saved.token, run: mine });
       live[1](T.r.loadingLive);
       API.recommend(payload).then(function (r) {
         if (mine !== seq.current) return;
@@ -576,7 +636,7 @@
             if (!Object.keys(ne).length) srv[1](err.message || T.loadFail);
             return;
           }
-          rs[1]({ phase: 'error', input: payload, error: r.network ? T.loadFail : ((err && err.message) || T.loadFail) });
+          rs[1]({ phase: 'error', input: payload, token: saved.token, run: mine });
           live[1]('');
           return;
         }
@@ -589,8 +649,10 @@
           var token = (saved.token || 0) + 1;
           saved.token = token;
           rs[1]({ phase: 'done', input: payload, data: data, initial: initial, token: token });
-          ss[1](pickCard ? pickCard.id : null);
-          fl[1]('all');
+          var key = inputKey(payload);
+          var same = saved.lastKey === key && saved.selected;
+          saved.lastKey = key;
+          if (!same) { ovStore = {}; ss[1](pickCard ? pickCard.id : null); fl[1]('all'); } // 같은 조건이면 선택·필터·고친 값을 유지해요
           var c = data.counts || {}, g = data.geo || {};
           API.event('recommend_viewed', { region: g.region_code || payload.region, district: g.district_code || 'all', fit_ok: c.ok || 0, fit_tight: c.tight || 0, fit_short: c.short || 0, fit_insufficient: c.insufficient || 0 });
           if (API.onceFlag('result_viewed')) API.event('result_viewed', { region: payload.region, choice: 'recommend', status: 'ok' });
@@ -624,18 +686,20 @@
       runRecommend(payload);
     }
 
-    // 결과가 다 만들어지면 #result 로 부드럽게 스크롤하고 제목으로 포커스를 옮겨요(해시는 그대로).
+    // 로딩·오류·완성 어느 때든 #result 로 부드럽게 스크롤하고 제목으로 포커스를 옮겨요(해시는 그대로).
     useEffect(function () {
-      if (res.phase !== 'done' || !res.token || res.token === scrolled.current) return;
-      scrolled.current = res.token;
-      live[1](T.r.live);
+      var mark = markOf(res);
+      if (!mark || mark === scrolled.current) return undefined;
+      scrolled.current = mark;
+      if (res.phase === 'done') live[1](T.r.live);
+      if (res.phase === 'error') live[1](T.loadFail);
       var raf = requestAnimationFrame(function () {
         U.scrollToEl(document.getElementById('result'));
         var t = document.getElementById('result-title');
         if (t) t.focus({ preventScroll: true });
       });
       return function () { cancelAnimationFrame(raf); };
-    }, [res.phase, res.token]);
+    }, [res.phase, res.token, res.run]);
 
     function pick(id) {
       ss[1](id);
@@ -663,7 +727,7 @@
           mobile ? null : trustEl)),
       h('div', { className: 'ms-container search-wrap', id: 'search' },
         h(C.SearchBar, {
-          label: T.home.cardLabel, weights: [1.4, 2.5, 1.1], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
+          label: T.home.cardLabel, weights: [1.3, 2.3, 1.4], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
           slots: [
             h(C.NumberField, {
               id: 'ms-capital', variant: 'bare', label: T.s1.capital, value: form.capital, onChange: setCapital, placeholder: T.s1.capitalPlaceholder,
@@ -673,7 +737,7 @@
               variant: 'bare', regions: regionObj, value: form.region, onChange: setRegion, sidoLabel: T.s1.sido, sigunguLabel: T.s1.sigungu, error: errors.region
             })),
             h(C.SelectField, {
-              id: 'ms-staff', variant: 'bare', label: T.s1.staff, placeholder: T.s1.staffPlaceholder, options: staffOpts, value: form.staff,
+              id: 'ms-staff', className: 'search-staff', variant: 'bare', label: T.s1.staff, placeholder: T.s1.staffPlaceholder, options: staffOpts, value: form.staff,
               onChange: setStaff, error: errors.staff
             })
           ]

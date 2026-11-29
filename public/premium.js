@@ -18,6 +18,7 @@
           h('p', { className: 'label prem-eyebrow' }, P.eyebrow, ' ', h(C.Badge, { tone: 'neutral', size: 'md' }, P.badge)),
           h('h1', { className: 'display-lg' }, P.title),
           h('p', { className: 'body-lg ink-muted', style: { margin: 0 } }, P.lede),
+          h('p', { className: 'body-sm prem-price-line' }, P.heroPrice),
           h('div', { className: 'row' },
             h(C.Button, { size: 'lg', onClick: props.onTry }, P.tryReport),
             h(C.Button, { variant: 'link', onClick: props.onCompare }, P.compareLink))),
@@ -122,7 +123,7 @@
         h(C.PriceCard, {
           name: P.priceName, price: P.priceAmount, priceNote: P.priceNote, features: P.priceFeatures, highlight: true,
           badge: h(C.Badge, { tone: 'neutral' }, P.badge),
-          action: h(C.Button, { onClick: props.onTry }, P.tryReport)
+          action: h(C.Button, { variant: 'secondary', onClick: props.onTry }, P.tryReport)
         })));
   }
 
@@ -138,7 +139,7 @@
   }
 
   function FaqPreview() {
-    var items = T.faq.filter(function (it) { return /프리미엄|AI|결제|입력한 정보|가맹거래사/.test(it.q); }).slice(0, 4);
+    var items = T.faq.filter(function (it) { return /프리미엄|AI|결제|입력한 정보|가맹거래사/.test(it.q); }).slice(0, 2);
     return h('section', { className: 'section section--soft' },
       h('div', { className: 'ms-container faq-wrap' },
         h('h2', { className: 'heading-1' }, P.faqTitle),

@@ -188,6 +188,11 @@
       return { label: label, href: pre + n.href, current: cur === n.key };
     });
     var footLinks = NAV.map(function (n) { return { label: T.nav[n.key], href: pre + n.href }; });
+    if (base === 'stats') { // 팀 전용 화면: 일반 머리글·푸터 대신 간단한 머리글만 써요
+      return h('div', { className: 'app' },
+        h('header', { className: 'stats-bar' }, h('div', { className: 'stats-bar__in' }, h(C.Button, { variant: 'link', href: '/#/' }, T.s4.back))),
+        h('main', { id: 'main', tabIndex: -1 }, props.children));
+    }
     return h('div', { className: 'app' },
       h('a', { className: 'skip-link', href: '#main', onClick: function (e) { e.preventDefault(); var m = document.getElementById('main'); if (m) m.focus(); } }, T.skip),
       h(C.SiteHeader, { logo: T.brand, logoHref: pre + '#/', items: items, navLabel: T.nav.label }),

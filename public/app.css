@@ -57,7 +57,7 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
 .brand-grid > div { min-width: 0; }
 .brand-grid > div > .ms-brand { height: 100%; }
 .brand-grid .ms-brand__row { align-content: start; }
-.brand-logo { display: grid; place-items: center; flex: 0 0 80px; height: 52px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.brand-logo { display: grid; place-items: center; flex: 0 0 80px; height: 52px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .brand-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .brand-more { justify-self: center; }
 .budget-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
@@ -133,7 +133,7 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
 .prem-preview { display: grid; gap: var(--space-4); min-width: 0; }
 .prem-preview__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .prem-preview__brand { display: flex; align-items: center; gap: var(--space-3); }
-.what-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.what-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
 .what-grid > * { min-width: 0; }
 .sample-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 .sample-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-6); }
@@ -178,3 +178,38 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
 .blocked-reports { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .blocked-reports li { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 @media (max-width: 599px) { .page-head { padding: var(--space-6) 0; } .stat-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- 검수 보완 ---------- */
+.brand-logo { background: var(--bg); }
+.prem-price-line { margin: 0; color: var(--ink); font-weight: 700; }
+/* 흐린 맛보기: 숫자 글자는 ○○ 로 바꾸고 폭을 넓게 써요 */
+.teaser__body .ms-chart { max-width: none; }
+.sample-mask svg text { visibility: hidden; }
+.sample-mask svg g g g > rect { display: none; }
+.sample-mask .ms-chart__summary b, .sample-mask .ms-bars__val, .sample-mask .ms-legend-list li > span:last-child, .sample-mask .ms-legend li > span:last-child { font-size: 0; }
+.sample-mask .ms-chart__summary b::after, .sample-mask .ms-bars__val::after, .sample-mask .ms-legend-list li > span:last-child::after, .sample-mask .ms-legend li > span:last-child::after { content: '○○ 만 원'; font-size: 14px; font-weight: 700; }
+.sample-mask .ms-bars__val small { display: none; }
+/* 터치 영역 44px 이상 */
+.ms-chip, .ms-btn, .ms-btn--sm { min-height: var(--control-md); }
+.ms-btn--link { min-height: var(--control-md); }
+.ms-header__link { min-height: var(--control-md); }
+.choice { min-height: var(--control-md); }
+.ms-footer__nav a { display: inline-flex; align-items: center; min-height: var(--control-md); }
+.glossary-links { gap: 0 var(--space-3); }
+/* 통계(팀 전용) 간단 헤더 */
+.stats-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
+.stats-bar__in { max-width: var(--container-max); margin: 0 auto; padding: 0 var(--space-6); min-height: var(--header-h); display: flex; align-items: center; gap: var(--space-4); }
+@media (max-width: 599px) { .stats-bar__in { padding: 0 var(--space-4); } }
+.search-staff .ms-field__select { font-size: 16px; }
+
+.section { padding: var(--space-10) 0; }
+.prem-hero { padding: var(--space-8) var(--space-6); }
+.ms-header__logo { min-height: var(--control-md); }
+.ms-brand__name { min-height: var(--control-md); }
+.detail-wide p a { display: inline-flex; align-items: center; min-height: var(--control-md); }
+/* 좁은 화면에서는 프리미엄 페이지가 너무 길어지지 않게 반복되는 예시를 줄여요 */
+@media (max-width: 599px) {
+  .ai-grid .ms-aip { display: none; }
+  .testi-grid > :nth-child(3) { display: none; }
+  .prem-preview .ms-ai { display: none; }
+}

@@ -117,7 +117,7 @@
         return { label: '응답자 구분 · ' + (T.respondentNames[k] || k), value: x.answered_excl_unknown > 0 ? U.pct(x.similar / x.answered_excl_unknown) + ' (' + x.similar + ' / ' + x.answered_excl_unknown + ')' : T.s4.noRate };
       });
       var drop = d.dropoff_last_field || {};
-      var dropRows = Object.keys(drop).map(function (k) { return { label: T.fieldNames[k] || k, value: drop[k] + '개 세션' }; });
+      var dropRows = Object.keys(drop).filter(function (k) { return drop[k] > 0; }).map(function (k) { return { label: T.fieldNames[k] || k, value: drop[k] + '개 세션' }; });
       var reports = d.blocked_reports || [];
       body = h('div', { className: 'stack-lg' },
         d.period ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, '집계 기간(한국 시간): ' + (U.kst(d.period.from) || '처음') + ' ~ ' + (U.kst(d.period.to) || '지금')) : null,
@@ -125,7 +125,7 @@
           h(StatBlock, { title: T.s4.m1Title, rows: [
             { label: '끝까지 입력한 세션 수', value: d.m1_completed_sessions + '개', strong: true },
             { label: '입력을 시작한 세션 수(참고)', value: started + '개' },
-            { label: '시작한 세션 중 끝까지 간 비율', value: rate1 }] }),
+            { label: '시작한 세션 중 끝까지 간 비율', value: rate1 + (started < 20 || d.m1_completed_sessions === started ? ' · 표본 ' + started + '개, 참고만 해 주세요' : '') }] }),
           h(StatBlock, { title: T.s4.m2Title, rows: [
             { label: '사전 신청한 세션 수', value: d.m2_preorder_sessions + '개', strong: true },
             { label: '지표 1 대비 비율(참고)', value: rate2 }] }),

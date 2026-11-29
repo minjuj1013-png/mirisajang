@@ -33,6 +33,10 @@
 
     var first = useRef(true);
     useEffect(function () {
+      var names = { home: '홈', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', stats: '사용 통계', notfound: '페이지를 찾을 수 없어요' };
+      var nm = names[base] || '';
+      if (base === 'article') { var art = (window.ARTICLES || []).filter(function (x) { return x.id === route.slice(8); })[0]; nm = art ? art.title : '아티클'; }
+      document.title = (nm || T.brand) + ' · ' + T.brand;
       API.event('page_view', { screen: base });
       if (first.current) { first.current = false; return; }
       window.scrollTo(0, 0);
