@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"MiriSajang","components":[{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"Button"},{"name":"Badge"},{"name":"Notice"},{"name":"Chip"},{"name":"FilterChips"},{"name":"Tabs"},{"name":"Accordion"},{"name":"Card"},{"name":"Skeleton"},{"name":"Divider"},{"name":"SelectField"},{"name":"NumberField"},{"name":"RegionSelect"},{"name":"SearchBar"},{"name":"ShapeLogo"},{"name":"BrandCard"},{"name":"RangeFigure"},{"name":"RangeBar"},{"name":"CapitalFitBar"},{"name":"BreakevenGauge"},{"name":"StackedBar"},{"name":"BarCompare"},{"name":"Donut"},{"name":"Ledger"},{"name":"AccuracyMeter"},{"name":"DataStatus"},{"name":"LockedBlur"},{"name":"CompareTable"},{"name":"PriceCard"},{"name":"TestimonialCard"},{"name":"AICommentCard"},{"name":"AIProgress"},{"name":"ProgressSteps"}]} */
+/* @ds-bundle: {"format":4,"namespace":"MiriSajang","components":[{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"Button"},{"name":"Badge"},{"name":"Notice"},{"name":"Chip"},{"name":"FilterChips"},{"name":"Tabs"},{"name":"Accordion"},{"name":"Card"},{"name":"Skeleton"},{"name":"Divider"},{"name":"SelectField"},{"name":"NumberField"},{"name":"RegionSelect"},{"name":"SearchBar"},{"name":"ShapeLogo"},{"name":"BrandCard"},{"name":"RangeFigure"},{"name":"RangeBar"},{"name":"CapitalFitBar"},{"name":"BreakevenGauge"},{"name":"StackedBar"},{"name":"BarCompare"},{"name":"Donut"},{"name":"Ledger"},{"name":"AccuracyMeter"},{"name":"DataStatus"},{"name":"LockedBlur"},{"name":"CompareTable"},{"name":"PriceCard"},{"name":"TestimonialCard"},{"name":"AICommentCard"},{"name":"AIProgress"},{"name":"ProgressSteps"},{"name":"TopBar"},{"name":"HeroBand"},{"name":"SlidePager"},{"name":"AnnounceBar"},{"name":"FloatSearchCard"},{"name":"ToggleGroup"},{"name":"PillChips"},{"name":"ListCard"},{"name":"SectionHead"},{"name":"RoundTile"},{"name":"Illustration"},{"name":"ReportSection"},{"name":"StatTile"},{"name":"CommentCard"},{"name":"ChecklistBlock"},{"name":"SourceList"},{"name":"ExportBar"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -62,7 +62,7 @@
   /* ============================================================ common */
   function SiteHeader(p) {
     var items = p.items || [];
-    return h('header', { className: cx('ms-header', p.className) },
+    return h('header', { className: cx('ms-header', p.sticky && 'ms-header--sticky', p.className) },
       h('div', { className: 'ms-header__in' },
         h('a', { className: 'ms-header__logo', href: p.logoHref || '/' }, p.logo || '미리사장'),
         h('nav', { className: 'ms-header__nav', 'aria-label': p.navLabel || '주 메뉴' },
@@ -83,14 +83,14 @@
 
   function Button(p) {
     var variant = p.variant || 'primary', size = p.size || 'md';
-    var cls = cx('ms-btn', 'ms-btn--' + variant, size !== 'md' && 'ms-btn--' + size, p.fullWidth && 'ms-btn--block', p.className);
+    var cls = cx('ms-btn', 'ms-btn--' + variant, size !== 'md' && 'ms-btn--' + size, p.pill && 'ms-btn--pill', p.fullWidth && 'ms-btn--block', p.className);
     if (p.href) {
-      return h('a', { className: cls, href: p.disabled ? undefined : p.href, 'aria-disabled': p.disabled ? 'true' : undefined, role: p.disabled ? 'link' : undefined, tabIndex: p.disabled ? -1 : undefined, onClick: p.disabled ? function (e) { e.preventDefault(); } : p.onClick }, p.children);
+      return h('a', { className: cls, href: p.disabled ? undefined : p.href, download: p.download, 'aria-disabled': p.disabled ? 'true' : undefined, role: p.disabled ? 'link' : undefined, tabIndex: p.disabled ? -1 : undefined, onClick: p.disabled ? function (e) { e.preventDefault(); } : p.onClick }, p.children);
     }
     return h('button', { className: cls, type: p.type || 'button', disabled: !!p.disabled, onClick: p.onClick, 'aria-label': p.ariaLabel }, p.children);
   }
 
-  var BADGE_DEFAULT = { estimate: '추정', locked: '유료', ai: 'AI' };
+  var BADGE_DEFAULT = { estimate: '추정', locked: '유료', ai: 'AI', info: '안내' };
   function Badge(p) {
     var tone = p.tone || 'neutral';
     var text = p.children != null ? p.children : BADGE_DEFAULT[tone];
@@ -572,12 +572,350 @@
     }));
   }
 
+  /* ============================================================ v3 icons */
+  Icon.prev = function () { return svg('0 0 20 20', h('path', { d: 'M12.5 4.5L7 10l5.5 5.5' }), { width: 18, height: 18, strokeWidth: 2.6 }); };
+  Icon.next = function () { return svg('0 0 20 20', h('path', { d: 'M7.5 4.5L13 10l-5.5 5.5' }), { width: 18, height: 18, strokeWidth: 2.6 }); };
+  Icon.more = function () { return svg('0 0 20 20', h('path', { d: 'M7.5 5l5 5-5 5' }), { width: 16, height: 16, strokeWidth: 2.4 }); };
+  Icon.pause = function () { return svg('0 0 20 20', [h('rect', { key: 'a', x: 5, y: 4, width: 3.6, height: 12, rx: 1, fill: 'currentColor', stroke: 'none' }), h('rect', { key: 'b', x: 11.4, y: 4, width: 3.6, height: 12, rx: 1, fill: 'currentColor', stroke: 'none' })], { width: 16, height: 16 }); };
+  Icon.play = function () { return svg('0 0 20 20', h('path', { d: 'M6.5 4.2v11.6L16 10z', fill: 'currentColor', stroke: 'currentColor', strokeWidth: 1.2 }), { width: 16, height: 16 }); };
+  Icon.menu = function () { return svg('0 0 20 20', h('path', { d: 'M3 5.5h14M3 10h14M3 14.5h14' }), { width: 24, height: 24, strokeWidth: 2.2 }); };
+  Icon.close = function () { return svg('0 0 20 20', h('path', { d: 'M5 5l10 10M15 5L5 15' }), { width: 20, height: 20, strokeWidth: 2.2 }); };
+  Icon.print = function () { return svg('0 0 20 20', h('path', { d: 'M6 7.5V3h8v4.5M6 14H4.5A1.5 1.5 0 013 12.5v-4A1.5 1.5 0 014.5 7h11A1.5 1.5 0 0117 8.5v4a1.5 1.5 0 01-1.5 1.5H14M6 11.5h8V17H6z' }), { width: 18, height: 18 }); };
+  Icon.download = function () { return svg('0 0 20 20', h('path', { d: 'M10 3v9.5M10 12.5L6.5 9M10 12.5L13.5 9M4 16.5h12' }), { width: 18, height: 18 }); };
+  Icon.warn = function () { return svg('0 0 16 16', [h('path', { key: 'a', d: 'M8 2.2l6.2 11H1.8z' }), h('path', { key: 'b', d: 'M8 6.6v3M8 11.4v.1' })]); };
+
+  /* ============================================================ Illustration (original inline SVG set) */
+  /* roles: a lightest face, b mid face, c main face, d dark side, y gold, g dark gold, z accent, w white, k navy, s shadow */
+  function R(role, x, y, w, hh, rx, extra) { return h('rect', Object.assign({ className: 'ms-il-' + role, x: x, y: y, width: w, height: hh, rx: rx || 0 }, extra || {})); }
+  function C(role, cx_, cy_, r, extra) { return h('circle', Object.assign({ className: 'ms-il-' + role, cx: cx_, cy: cy_, r: r }, extra || {})); }
+  function E(role, cx_, cy_, rx, ry, extra) { return h('ellipse', Object.assign({ className: 'ms-il-' + role, cx: cx_, cy: cy_, rx: rx, ry: ry }, extra || {})); }
+  function P(role, d, extra) { return h('path', Object.assign({ className: 'ms-il-' + role, d: d }, extra || {})); }
+  function S(role, d, w, extra) { return h('path', Object.assign({ className: 'ms-ils-' + role, d: d, strokeWidth: w || 3 }, extra || {})); }
+  function ground() { return E('s', 60, 110, 38, 5); }
+  var ILLUS = {
+    calculator: function () { return [ground(), R('d', 32, 20, 68, 90, 14), R('c', 24, 12, 68, 92, 14), R('a', 28, 16, 60, 6, 3, { opacity: 0.55 }), R('k', 34, 24, 48, 24, 8), R('w', 41, 31, 26, 5, 2.5), R('b', 41, 39, 13, 4, 2),
+      R('a', 34, 56, 14, 11, 4), R('a', 52, 56, 14, 11, 4), R('y', 70, 56, 14, 11, 4), R('a', 34, 72, 14, 11, 4), R('a', 52, 72, 14, 11, 4), R('y', 70, 72, 14, 11, 4), R('a', 34, 88, 14, 11, 4), R('a', 52, 88, 14, 11, 4), R('z', 70, 88, 14, 11, 4)]; },
+    storefront: function () { return [ground(), R('d', 24, 52, 74, 58, 6), R('a', 20, 48, 76, 58, 6), R('b', 20, 96, 76, 10, 4), R('d', 30, 64, 22, 42, 5), C('y', 46, 86, 2.6), R('w', 62, 62, 26, 24, 5), R('b', 66, 66, 18, 16, 3), R('a', 66, 66, 8, 16, 3, { opacity: 0.7 }), R('y', 60, 90, 30, 6, 3),
+      R('d', 14, 24, 92, 10, 5), R('c', 16, 30, 15.3, 22, 0), R('w', 31.3, 30, 15.3, 22, 0), R('c', 46.6, 30, 15.3, 22, 0), R('w', 61.9, 30, 15.3, 22, 0), R('c', 77.2, 30, 15.3, 22, 0), R('w', 92.5, 30, 12.5, 22, 0),
+      C('c', 23.6, 52, 7.6), C('w', 39, 52, 7.6), C('c', 54.3, 52, 7.6), C('w', 69.6, 52, 7.6), C('c', 84.9, 52, 7.6), C('w', 99, 52, 6)]; },
+    checklist: function () { return [ground(), R('d', 32, 18, 66, 92, 12), R('c', 24, 12, 66, 94, 12), R('w', 32, 26, 50, 72, 6), R('d', 42, 6, 30, 16, 7), R('b', 48, 11, 18, 6, 3),
+      R('a', 38, 36, 13, 13, 4), S('c', 'M41 42.5l3 3 5-6', 2.8), R('b', 57, 38, 20, 5, 2.5), R('b', 57, 45, 12, 4, 2),
+      R('a', 38, 56, 13, 13, 4), S('c', 'M41 62.5l3 3 5-6', 2.8), R('b', 57, 58, 20, 5, 2.5), R('b', 57, 65, 14, 4, 2),
+      R('a', 38, 76, 13, 13, 4), R('b', 57, 78, 20, 5, 2.5), R('a', 57, 85, 10, 4, 2)]; },
+    chart: function () { return [ground(), R('d', 20, 28, 92, 78, 14), R('w', 12, 20, 92, 78, 14), R('a', 22, 82, 72, 3, 1.5),
+      R('b', 24, 60, 15, 22, 4), R('c', 45, 46, 15, 36, 4), R('d', 66, 34, 15, 48, 4),
+      S('y', 'M22 52l22-16 16 6 26-20', 4.5), P('y', 'M88 18l-12 1.5 7 9z')]; },
+    key: function () { return [E('s', 62, 110, 40, 5),
+      C('g', 41, 52, 24), R('g', 57, 47, 52, 13, 6.5), R('g', 87, 58, 8, 16, 2), R('g', 99, 58, 8, 11, 2),
+      C('y', 38, 48, 24), R('y', 54, 43, 52, 13, 6.5), R('y', 84, 54, 8, 16, 2), R('y', 96, 54, 8, 11, 2),
+      C('w', 32, 42, 9), S('w', 'M20 34q6-10 16-9', 3, { opacity: 0.7 }),
+      R('c', 14, 84, 40, 24, 8), R('a', 20, 90, 16, 5, 2.5), R('a', 20, 98, 24, 4, 2), C('w', 47, 96, 3.6)]; },
+    report: function () { return [ground(), P('c', 'M36 18h40l24 24v62a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z'), P('w', 'M28 12h42l24 24v62a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z'), P('b', 'M70 12v18a6 6 0 0 0 6 6h18z'),
+      C('a', 44, 62, 15), P('c', 'M44 62V47a15 15 0 0 1 14 20z'), P('y', 'M44 62l14 5a15 15 0 0 1-9 10z'),
+      R('b', 66, 55, 22, 5, 2.5), R('b', 66, 65, 16, 5, 2.5), R('a', 30, 86, 58, 5, 2.5), R('a', 30, 95, 40, 5, 2.5), R('b', 30, 24, 28, 6, 3)]; },
+    compass: function () { return [ground(), C('d', 62, 62, 42), C('c', 60, 58, 42), C('w', 60, 58, 35), C('a', 60, 58, 29), R('d', 53, 8, 14, 8, 3),
+      R('b', 58.5, 28, 3, 7, 1.5), R('b', 58.5, 81, 3, 7, 1.5), R('b', 30, 56.5, 7, 3, 1.5), R('b', 83, 56.5, 7, 3, 1.5),
+      h('g', { transform: 'rotate(38 60 58)' }, P('z', 'M60 27l9 31H51z'), P('d', 'M60 89l9-31H51z', { opacity: 0.55 })), C('w', 60, 58, 5.5), C('d', 60, 58, 2.4)]; },
+    bowl: function () { return [E('s', 60, 110, 40, 5),
+      S('b', 'M40 40q-6-8 0-16t0-12', 3.4), S('b', 'M58 38q-6-8 0-16t0-12', 3.4), S('b', 'M76 40q-6-8 0-16t0-12', 3.4),
+      S('y', 'M26 58q9-16 17-2t17-2 17-2 17-2', 5), S('g', 'M26 62q9-16 17-2t17-2 17-2 17-2', 3, { opacity: 0.5 }),
+      E('w', 44, 54, 11, 8), C('y', 45, 55, 4.5), C('z', 74, 52, 5), C('z', 82, 56, 4),
+      P('c', 'M14 62h92a46 42 0 0 1-92 0z'), P('d', 'M24 84a46 42 0 0 0 72 0q-14 12-36 12T24 84z', { opacity: 0.5 }), R('d', 10, 56, 100, 10, 5), R('a', 22, 70, 6, 14, 3, { opacity: 0.5 }),
+      S('g', 'M84 10l-20 46', 4.5), S('g', 'M94 14L76 58', 4.5)]; },
+    pin: function () { return [E('b', 60, 106, 30, 7), E('a', 60, 106, 18, 4),
+      P('d', 'M64 14C44 14 30 28 30 46c0 24 34 58 34 58s34-34 34-58C98 28 84 14 64 14z'), P('c', 'M60 12C40 12 26 26 26 44c0 24 34 58 34 58s34-34 34-58C94 26 80 12 60 12z'),
+      C('w', 60, 44, 15), C('y', 60, 44, 8), S('w', 'M36 32q5-10 17-13', 3.4, { opacity: 0.55 })]; }
+  };
+  ILLUS.coins = function () { return [E('s', 56, 110, 40, 5),
+    P('g', 'M24 92v10a22 8 0 0 0 44 0V92z'), E('y', 46, 92, 22, 8), E('g', 46, 92, 14, 5, { opacity: 0.35 }),
+    P('g', 'M24 78v10a22 8 0 0 0 44 0V78z'), E('y', 46, 78, 22, 8), E('g', 46, 78, 14, 5, { opacity: 0.35 }),
+    P('g', 'M24 64v10a22 8 0 0 0 44 0V64z'), E('y', 46, 64, 22, 8), E('g', 46, 64, 14, 5, { opacity: 0.35 }),
+    C('g', 86, 70, 26), C('y', 83, 66, 26), C('g', 83, 66, 19, { opacity: 0.3 }), C('y', 83, 66, 16),
+    S('g', 'M73 57l5 18 5-12 5 12 5-18M71 62h24M71 68h24', 3.4)]; };
+  var ILLUS_NAMES = ['calculator', 'storefront', 'coins', 'checklist', 'chart', 'key', 'report', 'compass', 'bowl', 'pin'];
+  var ILLUS_SIZE = { sm: 56, md: 96, lg: 144, xl: 200 };
+  function Illustration(p) {
+    var name = ILLUS[p.name] ? p.name : 'calculator';
+    var px = typeof p.size === 'number' ? p.size : (ILLUS_SIZE[p.size] || ILLUS_SIZE.md);
+    var tone = p.tone || 'blue';
+    var props = { className: cx('ms-ill', 'ms-ill--' + tone, p.className), viewBox: '0 0 120 120', width: px, height: px, focusable: 'false' };
+    if (p.label) { props.role = 'img'; props['aria-label'] = p.label; } else { props['aria-hidden'] = 'true'; }
+    return h.apply(null, ['svg', props].concat(ILLUS[name]()));
+  }
+  Illustration.names = ILLUS_NAMES;
+
+  /* ============================================================ SlidePager */
+  function SlidePager(p) {
+    var total = Math.max(1, p.total || 1);
+    var st = useState(p.defaultCurrent || 1), inner = st[0], setInner = st[1];
+    var cur = p.current != null ? p.current : inner;
+    var reduced = prefersReduced();
+    var pl = useState(!!p.autoPlay && !reduced), playing = pl[0], setPlaying = pl[1];
+    function go(n) { var nx = ((n - 1 + total * 100) % total) + 1; if (p.current == null) setInner(nx); if (p.onChange) p.onChange(nx); }
+    useEffect(function () {
+      if (!playing || reduced) return undefined;
+      var t = setTimeout(function () { go(cur + 1); }, p.interval || 5000);
+      return function () { clearTimeout(t); };
+    }, [playing, cur, total, reduced]);
+    function onKey(e) {
+      var k = e.key;
+      if (k === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+      else if (k === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+      else if (k === 'Home') { e.preventDefault(); go(1); }
+      else if (k === 'End') { e.preventDefault(); go(total); }
+    }
+    var playLabel = reduced ? '자동 재생은 꺼져 있어요(움직임 줄이기 설정)' : playing ? '자동 재생 일시정지' : '자동 재생 시작';
+    return h('div', { className: cx('ms-pager', p.tone === 'plain' && 'ms-pager--plain', p.className) },
+      h('div', { className: 'ms-pager__pill', role: 'group', 'aria-label': p.label || '슬라이드 조작', onKeyDown: onKey },
+        h('button', { type: 'button', className: 'ms-pager__btn', 'aria-label': '이전 슬라이드', onClick: function () { go(cur - 1); } }, Icon.prev()),
+        h('span', { className: 'ms-pager__count' },
+          h('span', { 'aria-hidden': 'true' }, h('b', null, cur), h('i', null, '|'), h('span', null, total)),
+          h('span', { className: 'ms-sr', 'aria-live': playing ? 'off' : 'polite' }, total + '개 중 ' + cur + '번째 슬라이드')),
+        h('button', { type: 'button', className: 'ms-pager__btn', 'aria-label': '다음 슬라이드', onClick: function () { go(cur + 1); } }, Icon.next()),
+        h('button', { type: 'button', className: 'ms-pager__btn ms-pager__play', 'aria-label': playLabel, title: playLabel, disabled: reduced, onClick: function () { setPlaying(!playing); } }, playing && !reduced ? Icon.pause() : Icon.play())),
+      p.bar === false ? null : h('div', { className: 'ms-pager__bar', 'aria-hidden': 'true' }, h('span', { style: { width: (cur / total * 100) + '%' } })));
+  }
+
+  /* ============================================================ AnnounceBar */
+  function AnnounceBar(p) {
+    return h('div', { className: cx('ms-announce', p.tone === 'info' && 'ms-announce--info', p.className), role: 'region', 'aria-label': p.regionLabel || '공지' },
+      h('span', { className: 'ms-announce__label' }, p.label || '중요'),
+      h('p', { className: 'ms-announce__text' }, p.children),
+      p.onClose ? h('button', { type: 'button', className: 'ms-announce__close', 'aria-label': p.closeLabel || '공지 닫기', onClick: p.onClose }, Icon.close()) : null);
+  }
+
+  /* ============================================================ HeroBand */
+  function HeroBand(p) {
+    var tone = p.tone === 'soft' ? 'soft' : 'blue';
+    var tid = safeId('ms-hero-t-');
+    var Tag = p.as || 'h1';
+    var lines = typeof p.title === 'string' ? p.title.split('\n') : null;
+    return h('section', { className: cx('ms-hero3', 'ms-hero3--' + tone, p.overlap && 'ms-hero3--overlap', p.className), 'aria-labelledby': tid },
+      h('div', { className: 'ms-hero3__main' },
+        p.top ? h('div', { className: 'ms-hero3__top' }, p.top) : null,
+        h('div', { className: 'ms-hero3__in' },
+          h('div', { className: 'ms-hero3__text' },
+            p.eyebrow ? h('p', { className: 'ms-hero3__eyebrow eyebrow' }, p.eyebrow) : null,
+            h(Tag, { id: tid, className: 'ms-hero3__title hero-title' }, lines ? lines.map(function (l, i) { return h('span', { key: i, className: 'ms-hero3__line' }, l); }) : p.title),
+            p.subtitle ? h('p', { className: 'ms-hero3__sub hero-sub' }, p.subtitle) : null,
+            p.actions ? h('div', { className: 'ms-hero3__actions' }, p.actions) : null),
+          p.controls ? h('div', { className: 'ms-hero3__controls' }, p.controls) : null,
+          p.art ? h('div', { className: 'ms-hero3__art', 'aria-hidden': p.artLabel ? undefined : 'true' }, p.art) : null)));
+  }
+
+  /* ============================================================ TopBar */
+  function TopBar(p) {
+    var items = p.items || [];
+    var st = useState(false), open = st[0], setOpen = st[1];
+    var rootRef = useRef(null), btnRef = useRef(null), panelRef = useRef(null);
+    var panelId = safeId('ms-topbar-p-');
+    useEffect(function () {
+      if (!open) return undefined;
+      var panel = panelRef.current, first = panel && panel.querySelector('a[href]');
+      if (first) first.focus();
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); setOpen(false); if (btnRef.current) btnRef.current.focus(); return; }
+        if (e.key === 'Tab' && panel) {
+          var list = [btnRef.current].concat([].slice.call(panel.querySelectorAll('a[href]'))), i = list.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); list[list.length - 1].focus(); }
+          else if (!e.shiftKey && (i === list.length - 1 || i === -1)) { e.preventDefault(); list[0].focus(); }
+        }
+      }
+      function onDown(e) { if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false); }
+      document.addEventListener('keydown', onKey); document.addEventListener('mousedown', onDown);
+      var mq = window.matchMedia ? window.matchMedia('(min-width: 720px)') : null, onMq = function () { if (mq.matches) setOpen(false); };
+      if (mq && mq.addEventListener) mq.addEventListener('change', onMq);
+      return function () { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq); };
+    }, [open]);
+    function links(cls) {
+      return h('ul', { className: cls }, items.map(function (it, i) {
+        return h('li', { key: i }, h('a', { className: 'ms-topbar__link', href: it.href, 'aria-current': it.current ? 'page' : undefined, onClick: function () { setOpen(false); } }, it.label));
+      }));
+    }
+    return h('header', { ref: rootRef, className: cx('ms-topbar', p.align === 'center' && 'ms-topbar--center', p.sticky && 'ms-topbar--sticky', open && 'ms-topbar--open', p.className) },
+      h('div', { className: 'ms-topbar__in' },
+        h('span', { className: 'ms-topbar__side', 'aria-hidden': 'true' }),
+        h('a', { className: 'ms-topbar__name', href: p.href || '/' }, p.name || '미리사장'),
+        h('nav', { className: 'ms-topbar__nav', 'aria-label': p.navLabel || '주 메뉴' }, links('ms-topbar__list')),
+        p.actions ? h('div', { className: 'ms-topbar__actions' }, p.actions) : null,
+        h('button', { ref: btnRef, type: 'button', className: 'ms-topbar__burger', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': panelId, 'aria-label': open ? '메뉴 닫기' : '메뉴 열기', onClick: function () { setOpen(!open); } }, open ? Icon.close() : Icon.menu())),
+      open ? h('div', { id: panelId, ref: panelRef, className: 'ms-topbar__panel' }, h('nav', { 'aria-label': p.navLabel || '주 메뉴' }, links('ms-topbar__plist'))) : null);
+  }
+
+  /* ============================================================ FloatSearchCard & ToggleGroup */
+  function ToggleGroup(p) {
+    var opts = (p.options || []).map(function (o) { return typeof o === 'string' ? { value: o, label: o } : o; });
+    var ref = useRef(null), lid = safeId('ms-tg-');
+    function onKey(e, i) {
+      var n = opts.length, j = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n; else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+      if (j == null) return; e.preventDefault();
+      if (p.onChange) p.onChange(opts[j].value);
+      var btns = ref.current && ref.current.querySelectorAll('button'); if (btns && btns[j]) btns[j].focus();
+    }
+    var cur = opts.some(function (o) { return o.value === p.value; }) ? p.value : null;
+    return h('div', { className: cx('ms-toggle', p.className) },
+      p.label ? h('span', { id: lid, className: 'ms-toggle__label' }, p.label) : null,
+      h('div', { ref: ref, className: 'ms-toggle__row', role: 'radiogroup', 'aria-labelledby': p.label ? lid : undefined, 'aria-label': p.label ? undefined : p.ariaLabel }, opts.map(function (o, i) {
+        var on = o.value === cur;
+        return h('button', { key: o.value, type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', tabIndex: on || (cur == null && i === 0) ? 0 : -1, disabled: !!o.disabled, className: 'ms-toggle__opt', onClick: function () { if (p.onChange) p.onChange(o.value); }, onKeyDown: function (e) { onKey(e, i); } }, on ? Icon.check() : null, o.label);
+      })));
+  }
+  function FloatSearchCard(p) {
+    var slots = p.slots || [];
+    return h('form', { className: cx('ms-float', p.overlap !== false && 'ms-float--overlap', p.className), role: 'search', 'aria-label': p.label || '조건 입력', onSubmit: function (e) { if (p.onSubmit) { e.preventDefault(); p.onSubmit(e); } } },
+      p.title ? h('p', { className: 'ms-float__title' }, p.title) : null,
+      h('div', { className: 'ms-float__slots', style: { '--ms-cols': (p.weights || slots.map(function () { return 1; })).map(function (x) { return 'minmax(0,' + x + 'fr)'; }).join(' ') } },
+        slots.map(function (s, i) { return h('div', { key: i, className: 'ms-float__slot' }, s); })),
+      h('div', { className: 'ms-float__foot' },
+        p.extra ? h('div', { className: 'ms-float__extra' }, p.extra) : null,
+        h('div', { className: 'ms-float__go' }, h(Button, { type: 'submit', size: 'lg', variant: 'primary', pill: true, fullWidth: true, disabled: p.submitDisabled }, p.submitLabel || '결과 보기'))),
+      p.note ? h('p', { className: 'ms-float__note' }, p.note) : null);
+  }
+
+  /* ============================================================ PillChips */
+  function PillChips(p) {
+    var opts = (p.options || []).map(function (o) { return typeof o === 'string' ? { value: o, label: o } : o; });
+    var multi = !!p.multiple, ref = useRef(null);
+    function sel(v) { return multi ? (p.value || []).indexOf(v) >= 0 : p.value === v; }
+    function click(v) {
+      if (!p.onChange) return;
+      if (multi) { var cur = (p.value || []).slice(), i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); p.onChange(cur); } else p.onChange(v);
+    }
+    function onKey(e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var btns = [].slice.call(ref.current.querySelectorAll('button:not(:disabled)')), i = btns.indexOf(document.activeElement);
+      if (i < 0) return; e.preventDefault();
+      var j = e.key === 'ArrowRight' ? (i + 1) % btns.length : (i - 1 + btns.length) % btns.length; btns[j].focus();
+    }
+    return h('div', { ref: ref, className: cx('ms-pchips', p.wrap && 'ms-pchips--wrap', p.className), role: 'group', 'aria-label': p.label, onKeyDown: onKey }, opts.map(function (o) {
+      var on = sel(o.value);
+      return h('button', { key: o.value, type: 'button', className: 'ms-pchip', 'aria-pressed': on ? 'true' : 'false', disabled: !!o.disabled, onClick: function () { click(o.value); } },
+        on ? Icon.check() : null, o.label,
+        o.count != null ? [h('span', { key: 'n', className: 'ms-pchip__n', 'aria-hidden': 'true' }, o.count), h('span', { key: 's', className: 'ms-sr' }, ' ' + o.count + '개')] : null);
+    }));
+  }
+
+  /* ============================================================ ListCard, SectionHead, RoundTile */
+  var TAG_ICON = { success: 'check', warning: 'warn', danger: 'cross', info: 'info', neutral: 'dash' };
+  function ListCard(p) {
+    var clickable = !!(p.href || p.onClick);
+    var title;
+    if (p.href) title = h('a', { className: 'ms-lcard__title', href: p.href, 'aria-current': p.selected ? 'true' : undefined }, p.title);
+    else if (p.onClick) title = h('button', { type: 'button', className: 'ms-lcard__title', 'aria-pressed': p.selected ? 'true' : 'false', onClick: function () { p.onClick(p.id); } }, p.title);
+    else title = h(p.titleAs || 'h3', { className: 'ms-lcard__title' }, p.title);
+    var tag = p.tag && p.tag.label ? h('span', { className: cx('ms-lcard__tag', 'ms-lcard__tag--' + (p.tag.tone || 'neutral')) }, Icon[TAG_ICON[p.tag.tone || 'neutral']](), p.tag.label) : null;
+    return h('article', { className: cx('ms-lcard', clickable && 'ms-lcard--click', p.selected && 'ms-lcard--selected', tag && 'ms-lcard--tagged', p.className) },
+      tag,
+      h('div', { className: 'ms-lcard__main' },
+        title,
+        p.description ? h('p', { className: 'ms-lcard__desc' }, p.description) : null,
+        p.tags && p.tags.length ? h('div', { className: 'ms-lcard__tags' }, p.tags) : null,
+        p.children ? h('div', { className: 'ms-lcard__extra' }, p.children) : null,
+        p.selected ? h('span', { className: 'ms-lcard__sel' }, Icon.check(), '선택됨') : null),
+      p.icon ? h('div', { className: 'ms-lcard__icon' }, p.icon) : null);
+  }
+  function SectionHead(p) {
+    var Tag = p.as || 'h2';
+    var more = p.moreHref || p.onMore ? (p.moreHref ? h('a', { className: 'ms-shead__more', href: p.moreHref }, p.moreLabel || '더보기', Icon.more()) : h('button', { type: 'button', className: 'ms-shead__more', onClick: p.onMore }, p.moreLabel || '더보기', Icon.more())) : null;
+    return h('div', { className: cx('ms-shead', p.align === 'left' && 'ms-shead--left', p.className) },
+      h('span', { className: 'ms-shead__side', 'aria-hidden': 'true' }),
+      h('div', { className: 'ms-shead__mid' }, h(Tag, { id: p.id, className: 'ms-shead__title section-title' }, p.title), p.subtitle ? h('p', { className: 'ms-shead__sub' }, p.subtitle) : null),
+      h('div', { className: 'ms-shead__end' }, more));
+  }
+  function RoundTile(p) {
+    var inner = [h('span', { key: 'c', className: cx('ms-rtile__disc', 'ms-rtile__disc--' + (p.tone || 'blue'), p.size === 'lg' && 'ms-rtile__disc--lg') }, p.children || h(Illustration, { name: p.illustration || 'calculator', tone: p.tone || 'blue', size: p.size === 'lg' ? 84 : 64 })),
+      h('span', { key: 'l', className: 'ms-rtile__label' }, p.label)];
+    if (p.href) return h('a', { className: cx('ms-rtile', p.className), href: p.href, 'aria-current': p.selected ? 'true' : undefined }, inner);
+    if (p.onClick) return h('button', { type: 'button', className: cx('ms-rtile', p.className), 'aria-pressed': p.selected == null ? undefined : (p.selected ? 'true' : 'false'), onClick: p.onClick }, inner);
+    return h('div', { className: cx('ms-rtile', 'ms-rtile--static', p.className) }, inner);
+  }
+
+  /* ============================================================ report parts */
+  function ReportSection(p) {
+    var id = p.id || safeId('ms-rs-'), H = 'h' + (p.headingLevel || 2);
+    return h('section', { className: cx('ms-rsec', p.allowBreak && 'ms-rsec--break', p.className), 'aria-labelledby': id + '-t' },
+      h('div', { className: 'ms-rsec__head' },
+        p.number != null ? h('span', { className: 'ms-rsec__no', 'aria-hidden': 'true' }, p.number) : null,
+        h('div', { className: 'ms-rsec__titles' }, h(H, { id: id + '-t', className: 'ms-rsec__title' }, p.number != null ? h('span', { className: 'ms-sr' }, p.number + '. ') : null, p.title), p.summary ? h('p', { className: 'ms-rsec__sum' }, p.summary) : null)),
+      h('div', { className: 'ms-rsec__body' }, p.children));
+  }
+  function StatTile(p) {
+    var hasRange = isNum(p.low) && isNum(p.high), hasValue = p.value != null && p.value !== '';
+    var missing = p.missing || (!hasRange && !hasValue);
+    var badge = missing ? h(Badge, { tone: 'neutral' }, '자료 부족') : (p.badge !== undefined ? p.badge : (hasRange && p.estimate !== false ? h(Badge, { tone: 'estimate' }) : null));
+    return h('div', { className: cx('ms-stat', missing && 'ms-stat--missing', p.emphasis && 'ms-stat--emphasis', p.className) },
+      h('div', { className: 'ms-stat__top' }, h('span', { className: 'ms-stat__label' }, p.label), badge),
+      missing ? h('div', { className: 'ms-stat__value ms-stat__value--missing' }, '자료 부족') : h('div', { className: 'ms-stat__value stat-xl' }, hasRange ? range(p.low, p.high) : p.value, p.unit ? h('span', { className: 'ms-stat__unit' }, ' ' + p.unit) : null),
+      (p.note || missing) ? h('p', { className: 'ms-stat__note' }, missing ? (p.missingNote || '확인된 자료가 부족해 숫자를 보여드리지 않아요.') : p.note) : null);
+  }
+  var CMT = { info: { tag: '참고', icon: 'info' }, good: { tag: '좋은 점', icon: 'check' }, warn: { tag: '주의', icon: 'warn' } };
+  function CommentCard(p) {
+    var tone = CMT[p.tone] ? p.tone : 'info', c = CMT[tone];
+    var engine = p.engine;
+    if (!engine && window.console) console.warn('CommentCard: engine is required (예: "자동 분석(규칙 기반)"). Showing a placeholder.');
+    return h('section', { className: cx('ms-cmt', 'ms-cmt--' + tone, p.className), 'aria-label': p.title || '분석 코멘트' },
+      h('div', { className: 'ms-cmt__head' },
+        h('span', { className: 'ms-cmt__tag' }, Icon[c.icon](), c.tag),
+        h('span', { className: 'ms-cmt__engine' }, engine || '분석 방식 표시 필요'),
+        p.sample ? h(Badge, { tone: 'warning' }, '가상 예시') : null),
+      p.title ? h('p', { className: 'ms-cmt__title' }, p.title) : null,
+      h('div', { className: 'ms-cmt__body' }, p.children),
+      h('p', { className: 'ms-cmt__rule' }, p.rule || '입력값·계산 결과 안에서만 코멘트해요.'));
+  }
+  function ChecklistBlock(p) {
+    var items = p.items || [];
+    var st = useState(p.defaultChecked || []), inner = st[0], setInner = st[1];
+    var checked = p.checked != null ? p.checked : inner;
+    var name = safeId('ms-chk-');
+    function toggle(id) {
+      var next = checked.indexOf(id) >= 0 ? checked.filter(function (x) { return x !== id; }) : checked.concat([id]);
+      if (p.checked == null) setInner(next); if (p.onChange) p.onChange(next);
+    }
+    var n = items.filter(function (i) { return checked.indexOf(i.id) >= 0; }).length;
+    return h('div', { className: cx('ms-checklist', p.className), role: 'group', 'aria-labelledby': p.title ? name + '-t' : undefined, 'aria-label': p.title ? undefined : p.label },
+      h('div', { className: 'ms-checklist__head' }, p.title ? h('p', { id: name + '-t', className: 'ms-checklist__title' }, p.title) : null, h('span', { className: 'ms-checklist__count ms-num', 'aria-live': 'polite' }, n + ' / ' + items.length + ' 완료')),
+      h('ul', { className: 'ms-checklist__list' }, items.map(function (it) {
+        var on = checked.indexOf(it.id) >= 0;
+        return h('li', { key: it.id }, h('label', { className: cx('ms-chk', on && 'ms-chk--on') },
+          h('input', { type: 'checkbox', className: 'ms-chk__input', checked: on, onChange: function () { toggle(it.id); } }),
+          h('span', { className: 'ms-chk__box', 'aria-hidden': 'true' }),
+          h('span', { className: 'ms-chk__text' }, it.label, it.note ? h('span', { className: 'ms-chk__note' }, it.note) : null)));
+      })));
+  }
+  function SourceList(p) {
+    var items = p.items || [];
+    if (!items.length) return h('div', { className: cx('ms-sources', p.className) }, p.title ? h('p', { className: 'ms-sources__title' }, p.title) : null, h(DataStatus, { kind: 'missing' }, '출처로 적을 자료가 아직 없어요.'));
+    return h('div', { className: cx('ms-sources', p.className) }, p.title ? h('p', { className: 'ms-sources__title' }, p.title) : null,
+      h('table', { className: 'ms-sources__table' },
+        h('caption', { className: 'ms-sr' }, p.caption || p.title || '출처 목록'),
+        h('thead', null, h('tr', null, ['출처', '종류', '기준일', '비고'].map(function (c, i) { return h('th', { key: i, scope: 'col' }, c); }))),
+        h('tbody', null, items.map(function (it, i) {
+          return h('tr', { key: i },
+            h('th', { scope: 'row' }, it.href ? h('a', { href: it.href, className: 'ms-sources__link' }, it.name) : it.name, it.org ? h('span', { className: 'ms-sources__org' }, it.org) : null),
+            h('td', { 'data-label': '종류' }, it.sample ? h(Badge, { tone: 'warning' }, '가상 데이터') : (it.kind || h('span', { className: 'ms-sources__na' }, '종류 미확인'))),
+            h('td', { 'data-label': '기준일' }, it.date || h('span', { className: 'ms-sources__na' }, '날짜 미확인')),
+            h('td', { 'data-label': '비고' }, it.note || '-'));
+        }))));
+  }
+  function ExportBar(p) {
+    var csv = p.csvHref
+      ? h('a', { className: 'ms-btn ms-btn--secondary ms-btn--pill', href: p.csvHref, download: p.csvFilename || true }, Icon.download(), p.csvLabel || 'CSV 내려받기')
+      : h(Button, { variant: 'secondary', pill: true, disabled: p.disabled || !p.onCsv, onClick: p.onCsv }, Icon.download(), p.csvLabel || 'CSV 내려받기');
+    return h('div', { className: cx('ms-exportbar ms-no-print', p.className), role: 'group', 'aria-label': p.label || '내보내기' },
+      h('div', { className: 'ms-exportbar__btns' },
+        h(Button, { variant: 'secondary', pill: true, disabled: p.disabled, onClick: p.onPrint || function () { if (window.print) window.print(); } }, Icon.print(), p.printLabel || '인쇄하기'), csv),
+      p.note ? h('p', { className: 'ms-exportbar__note' }, p.note) : null);
+  }
+
   window.MiriSajang = {
     SiteHeader: SiteHeader, SiteFooter: SiteFooter, Button: Button, Badge: Badge, Notice: Notice, Chip: Chip, FilterChips: FilterChips, Tabs: Tabs, Accordion: Accordion, Card: Card, Skeleton: Skeleton, Divider: Divider,
     SelectField: SelectField, NumberField: NumberField, RegionSelect: RegionSelect, SearchBar: SearchBar,
     ShapeLogo: ShapeLogo, BrandCard: BrandCard,
     RangeFigure: RangeFigure, RangeBar: RangeBar, CapitalFitBar: CapitalFitBar, BreakevenGauge: BreakevenGauge, StackedBar: StackedBar, BarCompare: BarCompare, Donut: Donut, Ledger: Ledger, AccuracyMeter: AccuracyMeter, DataStatus: DataStatus,
     LockedBlur: LockedBlur, CompareTable: CompareTable, PriceCard: PriceCard, TestimonialCard: TestimonialCard, AICommentCard: AICommentCard, AIProgress: AIProgress, ProgressSteps: ProgressSteps,
-    fmt: fmt, fitStatus: fitStatus
+    TopBar: TopBar, HeroBand: HeroBand, SlidePager: SlidePager, AnnounceBar: AnnounceBar, FloatSearchCard: FloatSearchCard, ToggleGroup: ToggleGroup, PillChips: PillChips, ListCard: ListCard, SectionHead: SectionHead, RoundTile: RoundTile, Illustration: Illustration,
+    ReportSection: ReportSection, StatTile: StatTile, CommentCard: CommentCard, ChecklistBlock: ChecklistBlock, SourceList: SourceList, ExportBar: ExportBar,
+    fmt: fmt, fitStatus: fitStatus, version: 3
   };
 })();

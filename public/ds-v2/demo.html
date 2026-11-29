@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>미리사장 디자인 시스템 데모 (가상 샘플 값)</title>
+<title>미리사장 디자인 시스템 v3 데모 (가상 샘플 값)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="tokens.css">
@@ -14,11 +14,15 @@
  .demo-section > h2 { margin: 0 0 var(--space-6); }
  .demo-item { margin-bottom: var(--space-10); }
  .demo-item__head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline; margin-bottom: var(--space-3); }
- .demo-item__head code { font: 700 14px/20px ui-monospace, Menlo, monospace; background: var(--surface-soft); padding: 2px 8px; border-radius: var(--radius-sm); }
+ .demo-item__head code { font: 700 14px/20px ui-monospace, Menlo, monospace; background: var(--surface-sunken); padding: 2px 8px; border-radius: var(--radius-sm); }
  .demo-item__head p { margin: 0; color: var(--ink-muted); font-size: 14px; flex-basis: 100%; }
  .demo-item__box { border: 1px dashed var(--line-strong); border-radius: var(--radius-md); padding: var(--space-6); overflow-x: auto; background: var(--bg); }
  .demo-item__box > div { min-width: 0; }
+ .demo-toc { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+ .demo-toc a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--bg); border: 1.5px solid var(--line-strong); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+ .demo-print { display: grid; gap: var(--space-4); }
  @media (max-width: 599px) { .demo-item__box { padding: var(--space-3); } }
+ @media print { .demo-item__box { border: 0; padding: 0; } .demo-toc { display: none; } }
 </style>
 </head>
 <body class="ms-root">
@@ -28,13 +32,64 @@
 <script src="bundle.js"></script>
 <script>
 const M = window.MiriSajang, h = React.createElement;
+const Ex_TopBar = (function(){ function Example() { return h(M.TopBar, { items: [{label:'홈',href:'#',current:true},{label:'프리미엄',href:'#'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}] }); }
+ return Example; })();
+const Ex_HeroBand = (function(){ function Example() {
+  const [n, setN] = React.useState(1), [show, setShow] = React.useState(true);
+  return h(M.HeroBand, {
+    top: show ? h(M.AnnounceBar, { label: '안내', onClose: () => setShow(false) }, '지금 보이는 수치는 시험용 가상 데이터예요.') : null,
+    eyebrow: '요식업 창업 시뮬레이터', title: '내 자본으로 가능한지\n미리 계산해 봐요',
+    subtitle: '업종과 자본을 넣으면 월 순수익을 추정 범위로 보여줘요.',
+    art: h(M.Illustration, { name: 'calculator', tone: 'white', size: 150 }),
+    controls: h(M.SlidePager, { current: n, total: 4, onChange: setN, label: '소개 슬라이드' }) });
+}
+ return Example; })();
+const Ex_SlidePager = (function(){ function Example() { const [n, setN] = React.useState(1), [m, setM] = React.useState(2);
+  return h('div', { style: { display: 'grid', gap: 16 } },
+    h('div', { style: { background: 'var(--hero-bg)', padding: '24px 16px 0', borderRadius: 16, overflow: 'hidden', position: 'relative' } }, h('div', { style: { position: 'relative', paddingBottom: 24 } }, h(M.SlidePager, { current: n, total: 4, onChange: setN, bar: false, label: '파란 바탕용' }))),
+    h(M.SlidePager, { tone: 'plain', current: m, total: 4, onChange: setM, label: '흰 바탕용' }),
+    h('p', { style: { margin: 0 } }, '흰 바탕용 슬라이드: ' + m + '번')); }
+ return Example; })();
+const Ex_AnnounceBar = (function(){ function Example() { const [open, setOpen] = React.useState(true);
+  return open ? h(M.AnnounceBar, { onClose: () => setOpen(false) }, '지금 보이는 브랜드 수치는 시험용 가상 데이터예요.') : h(M.Button, { variant: 'secondary', pill: true, onClick: () => setOpen(true) }, '공지 다시 보기'); }
+ return Example; })();
+const Ex_FloatSearchCard = (function(){ function Example() { const [a, setA] = React.useState(''), [b, setB] = React.useState(3000), [r, setR] = React.useState(''), [t, setT] = React.useState('new');
+  return h(M.FloatSearchCard, { overlap: false, slots: [
+    h(M.SelectField, { variant: 'bare', label: '업종', placeholder: '선택', options: ['치킨', '카페', '분식'], value: a, onChange: setA }),
+    h(M.NumberField, { variant: 'bare', label: '내 자본', value: b, onChange: setB }),
+    h(M.SelectField, { variant: 'bare', label: '지역', placeholder: '선택', options: ['서울', '경기'], value: r, onChange: setR })],
+    extra: h(M.ToggleGroup, { label: '창업 형태', value: t, onChange: setT, options: [{ value: 'new', label: '신규' }, { value: 'take', label: '인수' }] }),
+    note: '입력한 값은 계산에만 쓰고 저장하지 않아요.', onSubmit: function () {} }); }
+ return Example; })();
+const Ex_ToggleGroup = (function(){ function Example() { const [v, setV] = React.useState('a'); return h(M.ToggleGroup, { label: '창업 형태', value: v, onChange: setV, options: [{ value: 'a', label: '신규 창업' }, { value: 'b', label: '업종 전환' }] }); }
+ return Example; })();
+const Ex_PillChips = (function(){ function Example() { const [v, setV] = React.useState('all');
+  return h(M.PillChips, { label: '업종', value: v, onChange: setV, options: [{ value: 'all', label: '전체', count: 12 }, { value: 'chicken', label: '치킨', count: 4 }, { value: 'cafe', label: '카페', count: 5 }, { value: 'snack', label: '분식', count: 3 }, { value: 'bakery', label: '베이커리', disabled: true }, { value: 'pub', label: '주점' }] }); }
+ return Example; })();
+const Ex_ListCard = (function(){ function Example() { const [sel, setSel] = React.useState('a');
+  const rows = [{ id: 'a', t: '가상 브랜드 A', d: '치킨 · 내 자본으로 가능한 범위예요.', tag: { tone: 'success', label: '가능' }, il: 'storefront' }, { id: 'b', t: '가상 브랜드 B', d: '카페 · 필요 자본 범위 안에 있어 빠듯할 수 있어요.', tag: { tone: 'warning', label: '빠듯' }, il: 'coins' }, { id: 'c', t: '가상 브랜드 C', d: '분식 · 내 자본이 필요 자본보다 적어요.', tag: { tone: 'danger', label: '모자람' }, il: 'key' }, { id: 'd', t: '비용 구조 분석', d: '항목별 비용을 그래프로 보여줘요.', tag: { tone: 'info', label: '베타' }, il: 'chart' }];
+  return h('div', { style: { display: 'grid', gap: 12 } }, rows.map(r => h(M.ListCard, { key: r.id, id: r.id, title: r.t, description: r.d, tag: r.tag, selected: sel === r.id, onClick: setSel, tags: [h(M.Badge, { key: 'e', tone: 'estimate' })], icon: h(M.Illustration, { name: r.il, size: 72 }) }))); }
+ return Example; })();
+const Ex_SectionHead = (function(){ function Example() { return h('div', { style: { display: 'grid', gap: 28 } },
+  h(M.SectionHead, { title: '추천 브랜드', subtitle: '시험용 가상 데이터예요', moreHref: '#' }),
+  h(M.SectionHead, { align: 'left', title: '자주 묻는 질문', moreHref: '#' })); }
+ return Example; })();
+const Ex_RoundTile = (function(){ function Example() { const [s, setS] = React.useState('calc');
+  const items = [['calc', '비용 계산', 'calculator', 'blue'], ['shop', '매장 찾기', 'storefront', 'sun'], ['coin', '자본 확인', 'coins', 'mint'], ['list', '체크리스트', 'checklist', 'coral']];
+  return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 16 } }, items.map(i => h(M.RoundTile, { key: i[0], label: i[1], illustration: i[2], tone: i[3], selected: s === i[0], onClick: () => setS(i[0]) }))); }
+ return Example; })();
+const Ex_Illustration = (function(){ function Example() { const tones = ['blue', 'sun', 'mint', 'coral'];
+  return h('div', { style: { display: 'grid', gap: 12 } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(110px,1fr))', gap: 12 } }, M.Illustration.names.map((n, i) => h('div', { key: n, style: { display: 'grid', justifyItems: 'center', gap: 4 } }, h(M.Illustration, { name: n, size: 96, tone: tones[i % 4] }), h('code', { style: { fontSize: 12 } }, n)))),
+    h('div', { style: { background: 'var(--hero-bg)', padding: 12, display: 'flex', gap: 12, flexWrap: 'wrap', borderRadius: 16 } }, M.Illustration.names.slice(0, 5).map(n => h(M.Illustration, { key: n, name: n, tone: 'white', size: 72 })))); }
+ return Example; })();
 const Ex_SiteHeader = (function(){ function Example() { return h(M.SiteHeader, { items: [{label:'홈',href:'#',current:true},{label:'프리미엄',href:'#'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}] }); }
  return Example; })();
 const Ex_SiteFooter = (function(){ function Example() { return h(M.SiteFooter, { about:'창업 전에 내 자본으로 가능한지 추정 범위로 먼저 확인해요.', links:[{label:'홈',href:'#'},{label:'프리미엄',href:'#'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}], notes:['모든 금액은 추정 범위이며 실제와 다를 수 있어요.','계약 전에는 본사와 가맹거래사에게 꼭 확인해 주세요.','지금 보이는 브랜드 수치는 시험용 가상 데이터예요.'], privacy:'입력한 자본 정보는 계산에만 쓰고 이름·연락처는 받지 않아요.' }); }
  return Example; })();
 const Ex_Button = (function(){ function Example() { return h('div', {style:{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center'}},
   h(M.Button, null, '결과 보기'), h(M.Button, {variant:'secondary'}, '다시 입력'), h(M.Button, {variant:'link', href:'#'}, '계산 방법 보기'),
-  h(M.Button, {size:'sm'}, '작게'), h(M.Button, {size:'lg'}, '크게'), h(M.Button, {disabled:true}, '비활성')); }
+  h(M.Button, {size:'sm'}, '작게'), h(M.Button, {size:'lg'}, '크게'), h(M.Button, {disabled:true}, '비활성'), h(M.Button, {pill:true, size:'lg'}, '알약 큰 버튼'), h(M.Button, {variant:'secondary', pill:true}, '알약 보조')); }
  return Example; })();
 const Ex_Badge = (function(){ function Example() { return h('div', {style:{display:'flex',gap:8,flexWrap:'wrap'}},
   h(M.Badge, {tone:'estimate'}), h(M.Badge, {tone:'locked'}), h(M.Badge, {tone:'ai'}), h(M.Badge, {tone:'success'}, '확인됨'), h(M.Badge, {tone:'warning'}, '빠듯해요'), h(M.Badge, {tone:'danger'}, '자본이 모자라요'), h(M.Badge, {tone:'neutral'}, '자료 부족')); }
@@ -109,26 +164,84 @@ const Ex_AIProgress = (function(){ function Example() { return h(M.AIProgress,{s
  return Example; })();
 const Ex_ProgressSteps = (function(){ function Example() { return h(M.ProgressSteps,{steps:['업종','자본','지역','결과'],current:1}); }
  return Example; })();
-const SECTIONS = [{"group": "공통", "items": [{"name": "SiteHeader", "summary": "모든 페이지 맨 위에 놓는 헤더로, 로고 글자 칸과 메뉴 4개 링크를 한 줄로 보여줘요."}, {"name": "SiteFooter", "summary": "페이지 맨 아래에 놓는 푸터로, 서비스 소개·메뉴·안내 3줄·개인정보 안내를 담아요."}, {"name": "Button", "summary": "주 행동은 파란 primary, 보조 행동은 테두리 secondary, 글 속 이동은 link로 쓰는 버튼이에요."}, {"name": "Badge", "summary": "추정·유료·AI·성공·주의·중립 상태를 글자와 함께 보여주는 작은 알약 모양 표시예요."}, {"name": "Notice", "summary": "안내·주의·오류·AI 알림을 라벨 글자와 함께 보여주는 알림 상자예요."}, {"name": "Chip", "summary": "눌러서 켜고 끄는 알약 모양 선택 칩 하나예요."}, {"name": "FilterChips", "summary": "여러 칩 중 하나(또는 여러 개)를 고르는 묶음이에요."}, {"name": "Tabs", "summary": "화면 안에서 내용을 나눠 보여주는 탭이에요."}, {"name": "Accordion", "summary": "자주 묻는 질문을 펼치고 접는 목록으로, `details` 태그로 만들어 스크립트 없이도 동작해요."}, {"name": "Card", "summary": "정보를 한 덩어리로 묶는 둥근 카드로, 기본형과 강조형이 있어요."}, {"name": "Skeleton", "summary": "불러오는 동안 자리를 잡아주는 회색 막대예요."}, {"name": "Divider", "summary": "내용 사이를 나누는 가는 선이에요. 가운데 글자를 넣을 수 있어요."}]}, {"group": "입력", "items": [{"name": "SelectField", "summary": "라벨·도움말·오류 글이 함께 있는 선택 상자예요."}, {"name": "NumberField", "summary": "숫자만 입력받고 '만 원' 단위를 붙여주며, 범위·도움말·오류를 알려주는 입력칸이에요."}, {"name": "RegionSelect", "summary": "시·도를 고르면 시·군·구 목록이 이어서 바뀌는 2단계 지역 선택이에요."}, {"name": "SearchBar", "summary": "히어로 아래에 걸쳐 떠 있는 가로 검색 카드로, 입력 칸 3~4개와 제출 버튼이 들어가요."}]}, {"group": "브랜드", "items": [{"name": "ShapeLogo", "summary": "실제 로고가 들어갈 자리를 도형으로 표시하는 자리표시예요."}, {"name": "BrandCard", "summary": "추천 브랜드 한 곳의 이름·업종·필요 자본 범위·월 순수익 범위·내 자본 기준 상태를 보여주는 카드예요."}]}, {"group": "숫자·차트", "items": [{"name": "RangeFigure", "summary": "추정 금액을 '최소 ~ 최대' 범위의 큰 숫자로 보여주고 '추정' 배지를 붙여요."}, {"name": "RangeBar", "summary": "가로 축 위에 low~high 범위를 막대로 그리고 0 기준선과 손실·이익 구간을 글자로 나눠 보여줘요."}, {"name": "CapitalFitBar", "summary": "필요 자본 low~high 범위 위에 내 자본 위치를 마커로 찍어 보여줘요."}, {"name": "BreakevenGauge", "summary": "손익분기 매출 범위와 내가 가정한 월 매출을 한 축에서 비교해요."}, {"name": "StackedBar", "summary": "비용 구조를 가로 누적 막대 하나로 보여주고, 아래 범례에 항목·금액·비율 글자를 같이 적어요."}, {"name": "BarCompare", "summary": "브랜드 2~4개의 값을 가로 막대로 비교하고, 범위 값이면 low~high 구간을 칠해요."}, {"name": "Donut", "summary": "구성 비율을 도넛으로 보여주고 옆에 범례 글자를 붙여요(선택)."}, {"name": "Ledger", "summary": "손익표를 행 단위로 보여주는 표예요. 소계와 합계 행을 강조해요."}, {"name": "AccuracyMeter", "summary": "추정이 얼마나 믿을 만한 자료에 기대는지 0~3칸과 글자로 보여줘요."}, {"name": "DataStatus", "summary": "지금 보는 자료가 가상인지, 확인됐는지, 부족한지 알려주는 상태 줄이에요."}]}, {"group": "프리미엄·신뢰", "items": [{"name": "LockedBlur", "summary": "유료 내용을 흐리게 가리고 가운데에 잠금 안내와 버튼 자리를 보여주는 덮개예요."}, {"name": "CompareTable", "summary": "무료와 프리미엄을 1:1로 비교하는 표로, 모바일에서는 행마다 카드로 쌓여요."}, {"name": "PriceCard", "summary": "가격 문구 자리를 둔 프리미엄 가격 카드예요."}, {"name": "TestimonialCard", "summary": "후기 한 줄을 보여주는 카드예요. 실제 후기가 아니면 '가상 예시' 표시가 반드시 붙어요."}, {"name": "AICommentCard", "summary": "프리미엄 리포트에서 쓰일 AI 코멘트 카드로, 준비 중인지 가상 예시인지가 항상 글자로 보여요."}, {"name": "AIProgress", "summary": "AI 분석 단계 글자가 차례로 '완료'로 바뀌는 로딩 연출이에요."}, {"name": "ProgressSteps", "summary": "여러 단계 중 어디까지 왔는지 막대와 글자로 보여줘요."}]}];
-const EX = { SiteHeader: Ex_SiteHeader, SiteFooter: Ex_SiteFooter, Button: Ex_Button, Badge: Ex_Badge, Notice: Ex_Notice, Chip: Ex_Chip, FilterChips: Ex_FilterChips, Tabs: Ex_Tabs, Accordion: Ex_Accordion, Card: Ex_Card, Skeleton: Ex_Skeleton, Divider: Ex_Divider, SelectField: Ex_SelectField, NumberField: Ex_NumberField, RegionSelect: Ex_RegionSelect, SearchBar: Ex_SearchBar, ShapeLogo: Ex_ShapeLogo, BrandCard: Ex_BrandCard, RangeFigure: Ex_RangeFigure, RangeBar: Ex_RangeBar, CapitalFitBar: Ex_CapitalFitBar, BreakevenGauge: Ex_BreakevenGauge, StackedBar: Ex_StackedBar, BarCompare: Ex_BarCompare, Donut: Ex_Donut, Ledger: Ex_Ledger, AccuracyMeter: Ex_AccuracyMeter, DataStatus: Ex_DataStatus, LockedBlur: Ex_LockedBlur, CompareTable: Ex_CompareTable, PriceCard: Ex_PriceCard, TestimonialCard: Ex_TestimonialCard, AICommentCard: Ex_AICommentCard, AIProgress: Ex_AIProgress, ProgressSteps: Ex_ProgressSteps };
+const Ex_ReportSection = (function(){ function Example() { return h(M.ReportSection, { number: 1, title: '내 자본으로 가능한가요', summary: '필요 자본 추정 범위와 내 자본을 나란히 봤어요.' },
+  h(M.CapitalFitBar, { low: 2800, high: 3600, myCapital: 3000 }), h(M.DataStatus, { kind: 'sample' })); }
+ return Example; })();
+const Ex_StatTile = (function(){ function Example() { return h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 } },
+  h(M.StatTile, { label: '월 순수익', low: 180, high: 320, emphasis: true, note: '가상 데이터 기준이에요.' }), h(M.StatTile, { label: '손익분기 월 매출', low: 2400, high: 3100 }), h(M.StatTile, { label: '인건비' })); }
+ return Example; })();
+const Ex_CommentCard = (function(){ function Example() { return h('div', { style: { display: 'grid', gap: 12 } },
+  h(M.CommentCard, { tone: 'good', engine: '자동 분석(규칙 기반)', title: '자본이 필요 범위 안에 있어요', sample: true }, h('p', null, '내 자본 3,000만 원은 필요 자본 추정 범위 안에 있어요.')),
+  h(M.CommentCard, { tone: 'warn', engine: '자동 분석(규칙 기반)', sample: true }, h('p', null, '월 순수익 범위에 손실 구간이 있어요. 인건비 가정을 다시 확인해 보세요.')),
+  h(M.CommentCard, { tone: 'info', engine: '자동 분석(규칙 기반)', sample: true }, h('p', null, '자료가 부족한 항목은 계산에서 제외했어요.'))); }
+ return Example; })();
+const Ex_ChecklistBlock = (function(){ function Example() { return h(M.ChecklistBlock, { title: '계약 전 확인 목록', defaultChecked: ['a'], items: [{ id: 'a', label: '본사 정보공개서를 받아 봤어요' }, { id: 'b', label: '가맹거래사에게 비용 항목을 물어봤어요', note: '추가 비용이 있는지 같이 물어보세요.' }, { id: 'c', label: '내 자본과 필요 자본 범위를 비교했어요' }, { id: 'd', label: '월 손익 가정을 다시 계산해 봤어요' }] }); }
+ return Example; })();
+const Ex_SourceList = (function(){ function Example() { return h(M.SourceList, { title: '출처', items: [{ name: '시험용 가상 브랜드 비용표', org: '미리사장 시험 데이터', sample: true, date: '시험용', note: '실제 수치가 아니에요.' }, { name: '가맹사업 정보공개서', org: '공정거래위원회 가맹사업정보제공시스템', kind: '공개 자료', href: 'https://franchise.ftc.go.kr', note: '브랜드별 확인 필요' }, { name: '임차료 평균', kind: '추정' }] }); }
+ return Example; })();
+const Ex_ExportBar = (function(){ function Example() { return h(M.ExportBar, { onPrint: function () {}, onCsv: function () {}, note: '인쇄 미리보기는 Ctrl(Cmd)+P로도 열 수 있어요.' }); }
+ return Example; })();
+const SECTIONS = [{"group": "히어로·탐색", "items": [{"name": "TopBar", "summary": "모바일에서는 가운데 서비스명과 오른쪽 햄버거 메뉴, 데스크톱에서는 좌측 로고와 메뉴 4개(또는 가운데 정렬)를 보여주는 새 상단 바예요."}, {"name": "HeroBand", "summary": "채도 높은 단색 풀폭 히어로로, 눈썹 글·흰색 굵은 두 줄 제목·보조 문장·오른쪽 일러스트·아래 슬라이드 조작부를 한 덩어리로 보여줘요."}, {"name": "SlidePager", "summary": "‹ 1 | 4 › 와 일시정지 버튼이 한 알약에 모인 슬라이드 조작부로, 아래에 진행 막대가 붙어요."}, {"name": "AnnounceBar", "summary": "작은 라벨, 한 줄 공지, 닫기 버튼으로 이루어진 둥근 공지 배너 카드예요."}, {"name": "FloatSearchCard", "summary": "히어로 아래에 걸쳐 떠 있는 매우 둥근 흰 입력 카드로, 라벨은 작게·값은 크게 보이는 밑줄형 입력 3~4칸과 알약형 큰 주 버튼이 들어가요."}, {"name": "ToggleGroup", "summary": "두세 가지 중 하나를 고르는 알약형 토글로, 선택된 항목에 체크 표시와 진한 바탕이 함께 나와요."}]}, {"group": "목록·일러스트", "items": [{"name": "PillChips", "summary": "카테고리나 필터를 고르는 알약 모양 칩 줄로, 가로로 밀어서 볼 수 있고 선택·비활성·개수 표시를 지원해요."}, {"name": "ListCard", "summary": "왼쪽에 제목·설명·태그, 오른쪽에 아이콘이나 로고 자리를 두고 모서리에 상태 태그가 붙는 넓고 둥근 목록 카드예요."}, {"name": "SectionHead", "summary": "가운데 정렬 굵은 제목과 선택적 부제, 오른쪽 '더보기 ›' 링크로 이루어진 섹션 머리말이에요."}, {"name": "RoundTile", "summary": "원형 일러스트 타일과 아래 캡션으로 이루어진 눌러서 이동하는 바로가기예요."}, {"name": "Illustration", "summary": "요식업·창업 주제로 직접 그린 입체감 있는 인라인 SVG 일러스트 10종(계산기, 매장 간판, 동전, 체크리스트, 차트, 열쇠, 리포트, 나침반, 그릇, 위치 핀)이에요."}]}, {"group": "공통", "items": [{"name": "SiteHeader", "summary": "모든 페이지 맨 위에 놓는 헤더로, 로고 글자 칸과 메뉴 4개 링크를 한 줄로 보여줘요."}, {"name": "SiteFooter", "summary": "페이지 맨 아래에 놓는 푸터로, 서비스 소개·메뉴·안내 3줄·개인정보 안내를 담아요."}, {"name": "Button", "summary": "주 행동은 선명한 파란 primary, 보조 행동은 테두리 secondary, 글 속 이동은 link로 쓰는 버튼이고 모두 알약(pill) 모양으로 바꿀 수 있어요."}, {"name": "Badge", "summary": "추정·유료·AI·성공·주의·중립 상태를 글자와 함께 보여주는 작은 알약 모양 표시예요."}, {"name": "Notice", "summary": "안내·주의·오류·AI 알림을 라벨 글자와 함께 보여주는 알림 상자예요."}, {"name": "Chip", "summary": "눌러서 켜고 끄는 알약 모양 선택 칩 하나예요."}, {"name": "FilterChips", "summary": "여러 칩 중 하나(또는 여러 개)를 고르는 묶음이에요."}, {"name": "Tabs", "summary": "화면 안에서 내용을 나눠 보여주는 탭이에요."}, {"name": "Accordion", "summary": "자주 묻는 질문을 펼치고 접는 목록으로, `details` 태그로 만들어 스크립트 없이도 동작해요."}, {"name": "Card", "summary": "정보를 한 덩어리로 묶는 둥근 카드로, 기본형과 강조형이 있어요."}, {"name": "Skeleton", "summary": "불러오는 동안 자리를 잡아주는 회색 막대예요."}, {"name": "Divider", "summary": "내용 사이를 나누는 가는 선이에요. 가운데 글자를 넣을 수 있어요."}]}, {"group": "입력", "items": [{"name": "SelectField", "summary": "라벨·도움말·오류 글이 함께 있는 선택 상자예요."}, {"name": "NumberField", "summary": "숫자만 입력받고 '만 원' 단위를 붙여주며, 범위·도움말·오류를 알려주는 입력칸이에요."}, {"name": "RegionSelect", "summary": "시·도를 고르면 시·군·구 목록이 이어서 바뀌는 2단계 지역 선택이에요."}, {"name": "SearchBar", "summary": "히어로 아래에 걸쳐 떠 있는 가로 검색 카드로, 입력 칸 3~4개와 제출 버튼이 들어가요."}]}, {"group": "브랜드", "items": [{"name": "ShapeLogo", "summary": "실제 로고가 들어갈 자리를 도형으로 표시하는 자리표시예요."}, {"name": "BrandCard", "summary": "추천 브랜드 한 곳의 이름·업종·필요 자본 범위·월 순수익 범위·내 자본 기준 상태를 보여주는 카드예요."}]}, {"group": "숫자·차트", "items": [{"name": "RangeFigure", "summary": "추정 금액을 '최소 ~ 최대' 범위의 큰 숫자로 보여주고 '추정' 배지를 붙여요."}, {"name": "RangeBar", "summary": "가로 축 위에 low~high 범위를 막대로 그리고 0 기준선과 손실·이익 구간을 글자로 나눠 보여줘요."}, {"name": "CapitalFitBar", "summary": "필요 자본 low~high 범위 위에 내 자본 위치를 마커로 찍어 보여줘요."}, {"name": "BreakevenGauge", "summary": "손익분기 매출 범위와 내가 가정한 월 매출을 한 축에서 비교해요."}, {"name": "StackedBar", "summary": "비용 구조를 가로 누적 막대 하나로 보여주고, 아래 범례에 항목·금액·비율 글자를 같이 적어요."}, {"name": "BarCompare", "summary": "브랜드 2~4개의 값을 가로 막대로 비교하고, 범위 값이면 low~high 구간을 칠해요."}, {"name": "Donut", "summary": "구성 비율을 도넛으로 보여주고 옆에 범례 글자를 붙여요(선택)."}, {"name": "Ledger", "summary": "손익표를 행 단위로 보여주는 표예요. 소계와 합계 행을 강조해요."}, {"name": "AccuracyMeter", "summary": "추정이 얼마나 믿을 만한 자료에 기대는지 0~3칸과 글자로 보여줘요."}, {"name": "DataStatus", "summary": "지금 보는 자료가 가상인지, 확인됐는지, 부족한지 알려주는 상태 줄이에요."}]}, {"group": "프리미엄·신뢰", "items": [{"name": "LockedBlur", "summary": "유료 내용을 흐리게 가리고 가운데에 잠금 안내와 버튼 자리를 보여주는 덮개예요."}, {"name": "CompareTable", "summary": "무료와 프리미엄을 1:1로 비교하는 표로, 모바일에서는 행마다 카드로 쌓여요."}, {"name": "PriceCard", "summary": "가격 문구 자리를 둔 프리미엄 가격 카드예요."}, {"name": "TestimonialCard", "summary": "후기 한 줄을 보여주는 카드예요. 실제 후기가 아니면 '가상 예시' 표시가 꼭 붙어요."}, {"name": "AICommentCard", "summary": "프리미엄 리포트에서 쓰일 AI 코멘트 카드로, 준비 중인지 가상 예시인지가 항상 글자로 보여요."}, {"name": "AIProgress", "summary": "AI 분석 단계 글자가 차례로 '완료'로 바뀌는 로딩 연출이에요."}, {"name": "ProgressSteps", "summary": "여러 단계 중 어디까지 왔는지 막대와 글자로 보여줘요."}]}, {"group": "리포트", "items": [{"name": "ReportSection", "summary": "번호·제목·요약 한 줄·본문으로 리포트를 나누는 구역이고, 인쇄할 때 중간에서 잘리지 않아요."}, {"name": "StatTile", "summary": "라벨, 큰 숫자 범위, 추정 배지 자리로 이루어진 핵심 수치 타일이고 자료가 없으면 '자료 부족'을 보여줘요."}, {"name": "CommentCard", "summary": "입력값과 계산 결과에서 규칙으로 만든 자동 분석 코멘트를 보여주는 카드로, 분석 방식(engine) 문구가 항상 화면에 나와요."}, {"name": "ChecklistBlock", "summary": "체크박스형 확인 목록으로, 키보드로 켜고 끌 수 있고 인쇄하면 체크 박스가 그대로 나와요."}, {"name": "SourceList", "summary": "리포트에 쓴 자료의 출처·종류·기준일·비고를 표로 모아 보여주고, 가상 데이터는 배지로 구분해요."}, {"name": "ExportBar", "summary": "인쇄하기와 CSV 내려받기 버튼을 묶어 둔 줄로, 인쇄할 때는 스스로 숨어요."}]}];
+const EX = { TopBar: Ex_TopBar, HeroBand: Ex_HeroBand, SlidePager: Ex_SlidePager, AnnounceBar: Ex_AnnounceBar, FloatSearchCard: Ex_FloatSearchCard, ToggleGroup: Ex_ToggleGroup, PillChips: Ex_PillChips, ListCard: Ex_ListCard, SectionHead: Ex_SectionHead, RoundTile: Ex_RoundTile, Illustration: Ex_Illustration, SiteHeader: Ex_SiteHeader, SiteFooter: Ex_SiteFooter, Button: Ex_Button, Badge: Ex_Badge, Notice: Ex_Notice, Chip: Ex_Chip, FilterChips: Ex_FilterChips, Tabs: Ex_Tabs, Accordion: Ex_Accordion, Card: Ex_Card, Skeleton: Ex_Skeleton, Divider: Ex_Divider, SelectField: Ex_SelectField, NumberField: Ex_NumberField, RegionSelect: Ex_RegionSelect, SearchBar: Ex_SearchBar, ShapeLogo: Ex_ShapeLogo, BrandCard: Ex_BrandCard, RangeFigure: Ex_RangeFigure, RangeBar: Ex_RangeBar, CapitalFitBar: Ex_CapitalFitBar, BreakevenGauge: Ex_BreakevenGauge, StackedBar: Ex_StackedBar, BarCompare: Ex_BarCompare, Donut: Ex_Donut, Ledger: Ex_Ledger, AccuracyMeter: Ex_AccuracyMeter, DataStatus: Ex_DataStatus, LockedBlur: Ex_LockedBlur, CompareTable: Ex_CompareTable, PriceCard: Ex_PriceCard, TestimonialCard: Ex_TestimonialCard, AICommentCard: Ex_AICommentCard, AIProgress: Ex_AIProgress, ProgressSteps: Ex_ProgressSteps, ReportSection: Ex_ReportSection, StatTile: Ex_StatTile, CommentCard: Ex_CommentCard, ChecklistBlock: Ex_ChecklistBlock, SourceList: Ex_SourceList, ExportBar: Ex_ExportBar };
+const MENU = [{label:'홈',href:'#',current:true},{label:'프리미엄',href:'#premium'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}];
+const SLIDES = [
+  { title: '내 자본으로 가능한지\n미리 계산해 봐요', sub: '업종과 자본을 넣으면 월 순수익을 추정 범위로 보여줘요.', art: 'calculator' },
+  { title: '월 순수익을\n범위로 먼저 봐요', sub: '금액 하나가 아니라 최소와 최대로 보여줘요.', art: 'chart' },
+  { title: '계약 전에 확인할\n목록을 챙겨요', sub: '본사와 가맹거래사에게 물어볼 것을 모아 둬요.', art: 'checklist' },
+  { title: '가까운 매장 정보를\n한눈에 모아요', sub: '지역을 고르면 공개 자료를 먼저 보여줘요.', art: 'storefront' }
+];
+function PrintDemo() {
+  return h('div', { className: 'demo-print' },
+    h(M.Notice, { tone: 'info', title: '인쇄 미리보기 안내' }, '아래 버튼 또는 Ctrl(Mac은 Cmd)+P를 누르면 인쇄 화면이 열려요. 인쇄에서는 헤더·푸터·버튼·입력 카드가 숨고, 카드 그림자가 사라지고, 색은 그대로 나오고, 구역은 중간에서 잘리지 않아요.'),
+    h(M.ExportBar, { onCsv: function () {}, note: '이 줄은 인쇄물에는 나오지 않아요.' }),
+    h(M.ReportSection, { number: 1, title: '내 자본으로 가능한가요', summary: '필요 자본 추정 범위와 내 자본을 나란히 봤어요.' },
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 } },
+        h(M.StatTile, { label: '필요 자본', low: 2800, high: 3600 }), h(M.StatTile, { label: '내 자본', value: '3,000만 원', badge: null }), h(M.StatTile, { label: '인건비' })),
+      h(M.CapitalFitBar, { low: 2800, high: 3600, myCapital: 3000 })),
+    h(M.ReportSection, { number: 2, title: '한 달에 얼마쯤 남을까요', summary: '월 순수익은 손실과 이익이 모두 나올 수 있는 범위예요.' },
+      h(M.RangeBar, { title: '월 순수익', low: -40, high: 250 }),
+      h(M.CommentCard, { tone: 'warn', engine: '자동 분석(규칙 기반)', sample: true }, h('p', null, '월 순수익 범위에 손실 구간이 있어요. 인건비와 임차료 가정을 다시 확인해 보세요.'))),
+    h(M.ReportSection, { number: 3, title: '계약 전에 확인해요', summary: '체크한 항목은 인쇄물에도 체크 표시로 나와요.' },
+      h(M.ChecklistBlock, { title: '확인 목록', defaultChecked: ['a'], items: [{ id: 'a', label: '정보공개서를 받아 봤어요' }, { id: 'b', label: '가맹거래사에게 비용 항목을 물어봤어요' }, { id: 'c', label: '내 자본과 필요 자본 범위를 비교했어요' }] }),
+      h(M.Notice, { tone: 'warn', title: '계약 전에 확인해 주세요' }, '계약 전에는 본사와 가맹거래사에게 비용과 조건을 꼭 확인해 주세요.')),
+    h(M.ReportSection, { number: 4, title: '출처', summary: '이 리포트에 쓴 자료예요.' },
+      h(M.SourceList, { items: [{ name: '시험용 가상 브랜드 비용표', org: '미리사장 시험 데이터', sample: true, date: '시험용', note: '실제 수치가 아니에요.' }] })));
+}
 function Page() {
-  const [a, setA] = React.useState(''), [b, setB] = React.useState(3000), [r, setR] = React.useState({sido:'',sigungu:''});
+  const [a, setA] = React.useState(''), [b, setB] = React.useState(3000), [r, setR] = React.useState({sido:'',sigungu:''}), [t, setT] = React.useState('new');
+  const [n, setN] = React.useState(1), [ann, setAnn] = React.useState(true), [chip, setChip] = React.useState('all');
+  const s = SLIDES[n - 1];
   return h(React.Fragment, null,
-    h(M.SiteHeader, { items: [{label:'홈',href:'#',current:true},{label:'프리미엄',href:'#premium'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}] }),
-    h('section', { className: 'ms-hero' }, h('div', { className: 'ms-hero__in' },
-      h('h1', { className: 'display-xl', style: { margin: '0 0 16px', maxWidth: 760 } }, '창업 전에, 내 자본으로 가능한지 미리 봐요'),
-      h('p', { className: 'body-lg', style: { margin: 0, maxWidth: 560, color: 'var(--ink-muted)' } }, '업종과 자본을 입력하면 추정 범위로 먼저 보여줘요.'))),
-    h('div', { className: 'ms-container' }, h(M.SearchBar, { weights: [1,1,2], slots: [
-      h(M.SelectField, { variant: 'bare', label: '업종', placeholder: '업종 선택', options: ['치킨','카페','분식'], value: a, onChange: setA }),
-      h(M.NumberField, { variant: 'bare', label: '내 자본', value: b, onChange: setB }),
-      h(M.RegionSelect, { variant: 'bare', regions: {'서울특별시':['강남구','마포구'],'경기도':['성남시']}, value: r, onChange: setR })
-    ], submitLabel: '결과 보기', onSubmit: function () {} })),
+    h(M.TopBar, { sticky: true, items: MENU }),
+    h(M.HeroBand, { overlap: true,
+      top: ann ? h(M.AnnounceBar, { label: '중요', onClose: function () { setAnn(false); } }, '지금 보이는 브랜드 수치는 시험용 가상 데이터예요.') : null,
+      eyebrow: '요식업 창업 시뮬레이터', title: s.title, subtitle: s.sub,
+      art: h(M.Illustration, { name: s.art, tone: 'white', size: 168 }),
+      controls: h(M.SlidePager, { current: n, total: SLIDES.length, onChange: setN, label: '소개 슬라이드' }) }),
+    h('div', { className: 'ms-container' },
+      h(M.FloatSearchCard, { weights: [1, 1, 2], title: '조건을 넣어 보세요', slots: [
+        h(M.SelectField, { variant: 'bare', label: '업종', placeholder: '업종 선택', options: ['치킨','카페','분식'], value: a, onChange: setA }),
+        h(M.NumberField, { variant: 'bare', label: '내 자본', value: b, onChange: setB }),
+        h(M.RegionSelect, { variant: 'bare', regions: {'서울특별시':['강남구','마포구'],'경기도':['성남시']}, value: r, onChange: setR })],
+        extra: h(M.ToggleGroup, { label: '창업 형태', value: t, onChange: setT, options: [{ value: 'new', label: '신규' }, { value: 'take', label: '인수' }] }),
+        note: '입력한 값은 계산에만 쓰고 저장하지 않아요.', submitLabel: '결과 보기', onSubmit: function () {} }),
+      h('div', { style: { marginTop: 16 } }, h(M.DataStatus, { kind: 'sample' }))),
+    h('div', { className: 'ms-band', style: { marginTop: 40 } }, h('div', { className: 'ms-container', style: { display: 'grid', gap: 24 } },
+      h(M.SectionHead, { title: '추천 브랜드', subtitle: '시험용 가상 데이터예요', moreHref: '#c-ListCard' }),
+      h(M.PillChips, { label: '업종', value: chip, onChange: setChip, options: [{ value: 'all', label: '전체', count: 3 }, { value: 'chicken', label: '치킨', count: 1 }, { value: 'cafe', label: '카페', count: 1 }, { value: 'snack', label: '분식', count: 1 }] }),
+      h('div', { style: { display: 'grid', gap: 12 } },
+        h(M.ListCard, { title: '가상 브랜드 A', description: '치킨 · 내 자본으로 가능한 범위예요.', tag: { tone: 'success', label: '가능' }, href: '#', tags: [h(M.Badge, { key: 'e', tone: 'estimate' })], icon: h(M.Illustration, { name: 'storefront', size: 72 }) }),
+        h(M.ListCard, { title: '가상 브랜드 B', description: '카페 · 필요 자본 범위 안에 있어 빠듯할 수 있어요.', tag: { tone: 'warning', label: '빠듯' }, href: '#', tags: [h(M.Badge, { key: 'e', tone: 'estimate' })], icon: h(M.Illustration, { name: 'coins', tone: 'sun', size: 72 }) }),
+        h(M.ListCard, { title: '비용 구조 분석', description: '항목별 비용을 그래프로 보여줘요.', tag: { tone: 'info', label: '베타' }, href: '#', icon: h(M.Illustration, { name: 'chart', tone: 'mint', size: 72 }) })),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 16 } },
+        h(M.RoundTile, { label: '비용 계산', illustration: 'calculator', href: '#' }), h(M.RoundTile, { label: '매장 보기', illustration: 'storefront', tone: 'sun', href: '#' }), h(M.RoundTile, { label: '체크리스트', illustration: 'checklist', tone: 'mint', href: '#' }), h(M.RoundTile, { label: '지역 고르기', illustration: 'pin', tone: 'coral', href: '#' })))),
     h('main', { className: 'ms-container' },
-      h('div', { style: { marginTop: 24 } }, h(M.DataStatus, { kind: 'sample' })),
-      SECTIONS.map(function (s) { return h('section', { key: s.group, className: 'demo-section' }, h('h2', { className: 'heading-1' }, s.group),
+      h('nav', { 'aria-label': '컴포넌트 묶음' }, h('ul', { className: 'demo-toc' }, SECTIONS.map(function (g) { return h('li', { key: g.group }, h('a', { href: '#g-' + g.group }, g.group)); }).concat([h('li', { key: 'p' }, h('a', { href: '#print-demo' }, '인쇄 미리보기'))]))),
+      SECTIONS.map(function (s) { return h('section', { key: s.group, id: 'g-' + s.group, className: 'demo-section' }, h('h2', { className: 'heading-1' }, s.group),
         s.items.map(function (it) { return h('div', { key: it.name, className: 'demo-item', id: 'c-' + it.name },
           h('div', { className: 'demo-item__head' }, h('code', null, it.name), h('p', null, it.summary)),
-          h('div', { className: 'demo-item__box' }, h(EX[it.name]))); })); })),
+          h('div', { className: 'demo-item__box' }, h(EX[it.name]))); })); }),
+      h('section', { id: 'print-demo', className: 'demo-section' }, h('h2', { className: 'heading-1' }, '인쇄 미리보기'), h(PrintDemo))),
     h('div', { style: { marginTop: 48 } }, h(M.SiteFooter, { about: '창업 전에 내 자본으로 가능한지 추정 범위로 먼저 확인해요.', links: [{label:'홈',href:'#'},{label:'프리미엄',href:'#'},{label:'글',href:'#'},{label:'자주 묻는 질문',href:'#'}], notes: ['모든 금액은 추정 범위이며 실제와 다를 수 있어요.','계약 전에는 본사와 가맹거래사에게 확인해 주세요.','지금 보이는 브랜드 수치는 시험용 가상 데이터예요.'], privacy: '입력한 자본 정보는 계산에만 쓰고 이름·연락처는 받지 않아요.' })));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Page));
