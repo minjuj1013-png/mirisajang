@@ -6,7 +6,7 @@
     "api/dispatch.py": { "includeFiles": "{data/seed.json,lib/**,server.py}" }
   },
   "rewrites": [
-    { "source": "/api/:operation(options|estimate|recommend|events|feedback|preorder|stats)", "destination": "/api/dispatch?operation=:operation" },
+    { "source": "/api/:operation(options|estimate|recommend|report|events|feedback|preorder|stats)", "destination": "/api/dispatch?operation=:operation" },
     { "source": "/stats", "destination": "/stats.html" }
   ]
 }
