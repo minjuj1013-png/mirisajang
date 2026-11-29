@@ -17,7 +17,7 @@
     var os = useState({ loading: true });
     var opts = os[0].data;
     var base = route.split(':')[0];
-    var needOpts = base === 'home'; // 홈만 선택지(지역 목록 등)가 있어야 그려져요
+    var needOpts = base === 'home' || base === 'report'; // 홈과 리포트는 선택지(지역 목록 등)가 있어야 그려져요
 
     function loadOptions() {
       os[1]({ loading: true });
@@ -33,7 +33,7 @@
 
     var first = useRef(true);
     useEffect(function () {
-      var names = { home: '홈', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', stats: '사용 통계', notfound: '페이지를 찾을 수 없어요' };
+      var names = { home: '홈', report: '프리미엄 리포트 체험', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', stats: '사용 통계', notfound: '페이지를 찾을 수 없어요' };
       var nm = names[base] || '';
       if (base === 'article') { var art = (window.ARTICLES || []).filter(function (x) { return x.id === route.slice(8); })[0]; nm = art ? art.title : '아티클'; }
       document.title = (nm || T.brand) + ' · ' + T.brand;
@@ -52,6 +52,8 @@
         h('div', null, h(C.Button, { variant: 'secondary', onClick: loadOptions }, T.retry)));
     } else if (base === 'stats') {
       content = h(window.MSPages.ScreenStats, null);
+    } else if (base === 'report') {
+      content = h(window.MSReport.ScreenReport, { opts: opts });
     } else if (base === 'premium') {
       content = h(window.MSPremium.ScreenPremium, null);
     } else if (base === 'articles') {

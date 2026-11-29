@@ -161,27 +161,37 @@
       st[0] === 'fail' ? h(C.Notice, { tone: 'danger' }, T.fb.fail) : null);
   }
 
-  // ---------- 프리미엄 맛보기 (흐린 가상 예시. 실제 결과 값은 하나도 넣지 않아요) ----------
-  function Teaser() {
-    function toPremium() { U.nav.premiumFrom = 'teaser'; U.goto('#/premium'); }
-    var dummy = T.teaser.dummyItems.map(function (l) { return { label: l, value: 1 }; }); // 모두 같은 값(균등한 더미)
-    var cmp = T.teaser.dummyBrands.map(function (l) { return { label: l, value: 1 }; });
-    return h('div', { className: 'teaser' },
-      h('h3', { className: 'heading-2' }, T.teaser.title),
-      h('p', { className: 'body ink-muted', style: { margin: '0 0 16px' } }, T.teaser.lede),
-      h(C.LockedBlur, {
-        title: T.teaser.lockTitle, description: T.teaser.lockDesc, minHeight: 420,
-        badge: h(C.Badge, { tone: 'neutral' }, T.p.badge),
-        action: h(C.Button, { variant: 'secondary', onClick: toPremium }, T.teaser.button)
-      },
-        h('div', { className: 'teaser__body sample-mask' },
-          h(C.StackedBar, { title: T.teaser.costTitle, items: dummy }),
-          h(C.BarCompare, { title: T.teaser.compareTitle, items: cmp, max: 2 }),
-          h('div', { className: 'teaser__row' },
-            h(C.Card, { flat: true },
-              h('p', { className: 'label', style: { margin: 0 } }, T.teaser.paybackTitle),
-              h('p', { className: 'number-lg', style: { margin: '4px 0 0' } }, T.teaser.paybackValue)),
-            h(C.AICommentCard, { status: 'sample', title: T.teaser.aiTitle }, h('p', null, T.teaser.aiBody))))));
+  // ---------- 제목(포커스를 받을 수 있는 SectionHead) ----------
+  function FocusHead(props) {
+    useEffect(function () { var el = document.getElementById(props.id); if (el) el.setAttribute('tabindex', '-1'); });
+    return h(C.SectionHead, { id: props.id, title: props.title, subtitle: props.subtitle });
+  }
+
+  // ---------- 결과 맨 아래: 프리미엄 리포트로 이어가기 ----------
+  function ReportCta(props) {
+    return h('section', { className: 'rcta', 'aria-labelledby': 'rcta-h' },
+      h('h3', { className: 'ms-sr', id: 'rcta-h' }, T.cta.hidden),
+      h(C.ListCard, {
+        className: 'rcta__card', id: 'to-report', title: T.cta.title, description: T.cta.desc,
+        tag: { tone: 'info', label: T.cta.tag }, onClick: props.onGo,
+        icon: h(C.Illustration, { name: 'report', size: 104 })
+      }, h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.cta.extra)));
+  }
+
+  // ---------- 푸터 앞 빠른 이동 ----------
+  function QuickSection() {
+    return h('section', { className: 'section ms-band quick', 'aria-labelledby': 'quick-h' },
+      h('div', { className: 'ms-container stack-lg' },
+        h(C.SectionHead, { id: 'quick-h', title: T.home.moreTitle }),
+        h('div', { className: 'tiles' }, T.home.tiles.map(function (t) {
+          return h(C.RoundTile, { key: t.label, label: t.label, href: t.href, illustration: t.art, tone: t.tone });
+        })),
+        h('div', { className: 'quick-grid' }, T.home.moreCards.map(function (c) {
+          return h(C.ListCard, {
+            key: c.title, title: c.title, description: c.desc, href: c.href, tag: c.tag,
+            icon: h(C.Illustration, { name: c.art, size: 72 })
+          });
+        }))));
   }
 
   // ---------- 선택한 브랜드 자세히 ----------
@@ -436,12 +446,12 @@
     var body;
     if (res.phase === 'loading') {
       body = h('div', { className: 'stack-lg' },
-        h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.loadingTitle),
+        h(FocusHead, { id: 'result-title', title: T.r.loadingTitle }),
         h(C.ProgressSteps, { steps: T.r.steps, current: step[0], label: T.r.stepsLabel }),
         h('div', { className: 'brand-grid' }, [0, 1, 2].map(function (i) { return h(C.Card, { key: i }, h(C.Skeleton, { lines: 4 })); })));
     } else if (res.phase === 'error') {
       body = h('div', { className: 'stack-lg' },
-        h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.failTitle),
+        h(FocusHead, { id: 'result-title', title: T.r.failTitle }),
         h(C.Notice, { tone: 'danger' }, T.loadFail),
         h('div', null, h(C.Button, { variant: 'secondary', onClick: props.onRetry }, T.retry)));
     } else {
@@ -477,27 +487,25 @@
       var sel = cards.filter(function (c) { return c.id === props.selected; })[0];
       var regionText = geo.region_label || '';
       if (geo.district_label && geo.district_code && geo.district_code !== '__all') regionText += ' ' + geo.district_label;
-      var filterOpts = [{ value: 'all', label: T.r.filterAll + ' ' + cards.length }].concat(ORDER.map(function (k) {
-        return { value: k, label: T.r.countText[k] + ' ' + (counts[k] || 0), disabled: !counts[k] };
+      var filterOpts = [{ value: 'all', label: T.r.filterAll, count: cards.length }].concat(ORDER.map(function (k) {
+        return { value: k, label: T.r.countText[k], count: counts[k] || 0, disabled: !counts[k] };
       }));
       function toCards() { var g = document.getElementById('brand-grid'); U.scrollToEl(g); var b = g && g.querySelector('button'); if (b) setTimeout(function () { b.focus({ preventScroll: true }); }, 400); }
       if (allMissing) { // 모든 브랜드가 자료 부족이면 숫자 대신 안내만 보여 줘요
         body = h('div', { className: 'stack-lg' },
-          h('div', { className: 'result__top' },
-            h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.title),
-            h(C.Button, { variant: 'link', onClick: props.onChange }, T.r.change)),
+          h(FocusHead, { id: 'result-title', title: T.r.title }),
           h('div', { className: 'stack' },
             h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
               h('li', null, T.r.chipCapital(man(d.capital) + ' 원')), h('li', null, regionText), h('li', null, T.r.chipStaff(d.staff))),
             h(C.Notice, { tone: 'info', title: T.r.allMissingTitle }, T.r.allMissing),
             h('div', null, h(C.Button, { variant: 'secondary', onClick: props.onChange }, T.r.changeRegion))));
-        return h('section', { id: 'result', className: 'result', 'aria-labelledby': 'result-title' }, h('div', { className: 'ms-container' }, body));
+        return h('section', { id: 'result', className: 'result ms-band', 'aria-labelledby': 'result-title' }, h('div', { className: 'ms-container' }, body));
       }
       body = h('div', { className: 'stack-lg' },
+        h(FocusHead, { id: 'result-title', title: T.r.title }),
         h('div', { className: 'result__top' },
-          h('h2', { className: 'heading-1', id: 'result-title', tabIndex: -1 }, T.r.title),
-          h(C.Button, { variant: 'link', onClick: props.onChange }, T.r.change)),
-        h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.r.refreshNote),
+          h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.r.refreshNote),
+          h(C.Button, { variant: 'secondary', size: 'sm', pill: true, onClick: props.onChange }, T.r.change)),
         // 1. 내 조건 요약
         h('div', { className: 'stack' },
           h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
@@ -511,7 +519,7 @@
           h('p', { className: 'body ink-muted', style: { margin: 0 } }, T.r.summaryLede),
           h(StatusBar, { counts: counts }),
           budgetSteps.length ? h(BudgetSteps, { steps: budgetSteps }) : null,
-          h(C.FilterChips, { label: T.r.filterLabel, options: filterOpts, value: filter, onChange: function (value) {
+          h(C.PillChips, { label: T.r.filterLabel, options: filterOpts, value: filter, onChange: function (value) {
             props.setFilter(value);
             limit[1](BRAND_PAGE_SIZE);
           } })),
@@ -550,12 +558,12 @@
               excluded: d.excluded_costs, brandNote: d.brand_note
             })
             : h('p', { className: 'body' }, T.d.pickNone)),
-        // 5. 프리미엄 맛보기
-        h(Teaser, null),
-        // 6. 의견
-        h(Feedback, null));
+        // 5. 의견
+        h(Feedback, null),
+        // 6. 결과 맨 아래: 프리미엄 리포트로 이어가기
+        h(ReportCta, { onGo: props.onGoReport }));
     }
-    return h('section', { id: 'result', className: 'result', 'aria-labelledby': 'result-title' },
+    return h('section', { id: 'result', className: 'result ms-band', 'aria-labelledby': 'result-title' },
       h('div', { className: 'ms-container' }, body));
   }
 
@@ -714,20 +722,31 @@
       setTimeout(function () { var el = document.getElementById('ms-capital'); if (el) el.focus({ preventScroll: true }); }, 400);
     }
 
+    function goReport() { // 현재 입력과 고른 브랜드를 리포트 화면으로 가져가요
+      U.nav.reportCarry = { form: { capital: form.capital, region: { sido: form.region.sido, sigungu: form.region.sigungu }, staff: form.staff }, brands: selected ? [selected] : [] };
+      U.nav.reportFrom = 'home';
+      U.goto('#/report');
+    }
+
     var staffOpts = opts.staff_options.filter(function (n) { return n >= 1; }).map(function (n) { return { value: String(n), label: T.s1.staffLabel(n) }; });
     var errCount = Object.keys(errors).length;
     var busy = res.phase === 'loading';
-    var mobile = U.useMobile(); // 좁은 화면에서는 신뢰 문구를 검색 카드 아래로 내려 카드가 제목 바로 아래에서 시작하게 해요
-    var trustEl = h('ul', { className: 'trust-line' }, T.home.trust.map(function (t, i) { return h('li', { key: i }, t); }));
+    var sl = useState(1);
+    var slide = T.home.slides[sl[0] - 1];
+    var ann = useState(!U.announce.closed());
+    function closeAnn() { U.announce.close(); ann[1](false); var m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }
 
     return h(React.Fragment, null,
-      h('section', { className: 'ms-hero home-hero' },
-        h('div', { className: 'ms-hero__in' },
-          h('h1', { className: 'display-xl hero-title' }, T.home.heroLines.map(function (l, i) { return h('span', { key: i, className: 'hero-line' }, l); })),
-          mobile ? null : trustEl)),
+      h(C.HeroBand, {
+        overlap: true, className: 'home-hero',
+        top: ann[0] ? h(C.AnnounceBar, { label: T.home.announceLabel, tone: 'info', closeLabel: T.home.announceClose, onClose: closeAnn }, T.home.announce) : null,
+        title: slide.title, subtitle: slide.sub,
+        art: h(C.Illustration, { name: slide.art, tone: 'white', size: 168 }),
+        controls: h(C.SlidePager, { current: sl[0], total: T.home.slides.length, onChange: sl[1], autoPlay: false, label: T.home.slidesLabel })
+      }),
       h('div', { className: 'ms-container search-wrap', id: 'search' },
-        h(C.SearchBar, {
-          label: T.home.cardLabel, weights: [1.3, 2.3, 1.4], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
+        h(C.FloatSearchCard, {
+          label: T.home.cardLabel, weights: [1.8, 2.2, 1.4], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
           slots: [
             h(C.NumberField, {
               id: 'ms-capital', variant: 'bare', label: T.s1.capital, value: form.capital, onChange: setCapital, placeholder: T.s1.capitalPlaceholder,
@@ -740,19 +759,19 @@
               id: 'ms-staff', className: 'search-staff', variant: 'bare', label: T.s1.staff, placeholder: T.s1.staffPlaceholder, options: staffOpts, value: form.staff,
               onChange: setStaff, error: errors.staff
             })
-          ]
+          ],
+          note: T.s1.cardNote
         }),
         h('div', { className: 'search-after' },
           errCount ? h(C.Notice, { tone: 'danger' }, T.s1.errSummary) : null,
-          srv[0] ? h(C.Notice, { tone: 'danger' }, srv[0]) : null,
-          h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.s1.cardNote),
-          mobile ? trustEl : null)),
+          srv[0] ? h(C.Notice, { tone: 'danger' }, srv[0]) : null)),
       h('div', { className: 'ms-sr', role: 'status', 'aria-live': 'polite', id: 'result-live' }, live[0]),
       res.phase !== 'idle' ? h(ResultSection, {
         key: res.token, res: res, opts: opts, selected: selected, onPick: pick, filter: fl[0], setFilter: fl[1],
-        onChange: backToSearch, onRetry: function () { runRecommend(res.input); }
-      }) : null);
+        onChange: backToSearch, onRetry: function () { runRecommend(res.input); }, onGoReport: goReport
+      }) : null,
+      h(QuickSection, null));
   }
 
-  window.MSHome = { ScreenHome: ScreenHome, lastInput: function () { return saved.res && saved.res.input ? saved.res.input : null; } };
+  window.MSHome = { ScreenHome: ScreenHome, BrandLogo: BrandLogo, brandName: brandName, statusBadge: statusBadge, lastInput: function () { return saved.res && saved.res.input ? saved.res.input : null; } };
 })();

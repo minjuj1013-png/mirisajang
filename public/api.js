@@ -62,6 +62,7 @@
     options: function () { return request('GET', '/api/options'); },
     recommend: function (payload) { return request('POST', '/api/recommend', payload); },
     estimate: function (payload) { return request('POST', '/api/estimate', payload); },
+    report: function (payload) { return request('POST', '/api/report', payload); },
     event: sendEvent,
     feedback: function (body) {
       body.session_id = sessionId();

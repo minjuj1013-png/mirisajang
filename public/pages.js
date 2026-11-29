@@ -12,12 +12,10 @@
   var SHAPES = [['circle', 'brand'], ['hexagon', 'accent'], ['diamond', 'teal'], ['square', 'ink'], ['triangle', 'sand']];
 
   function PageHead(props) {
-    return h('section', { className: 'page-head' },
-      h('div', { className: 'ms-container' },
-        props.eyebrow ? h('p', { className: 'label ink-muted', style: { margin: '0 0 8px' } }, props.eyebrow) : null,
-        h('h1', { className: 'heading-1' }, props.title),
-        props.lede ? h('p', { className: 'body-lg ink-muted', style: { margin: '8px 0 0' } }, props.lede) : null,
-        props.children));
+    return h('div', null,
+      h(C.HeroBand, { tone: 'soft', className: 'page-head', eyebrow: props.eyebrow, title: props.title, subtitle: props.lede,
+        art: props.art ? h(C.Illustration, { name: props.art, size: 120 }) : null }),
+      props.children ? h('div', { className: 'ms-container page-head__extra' }, props.children) : null);
   }
 
   // ---------- 아티클 ----------
@@ -28,24 +26,27 @@
     var shown = list.filter(function (a) { return filter === T.artUi.filters[0] || a.category === filter; });
     var showNews = filter === T.artUi.filters[0] || filter === '뉴스';
     var hasNews = list.some(function (a) { return a.category === '뉴스'; });
+    var ART = ['chart', 'checklist', 'coins', 'compass', 'bowl'];
+    var chipOpts = T.artUi.filters.map(function (n) {
+      return { value: n, label: n, count: n === T.artUi.filters[0] ? list.length : list.filter(function (a) { return a.category === n; }).length };
+    });
     return h(React.Fragment, null,
-      h(PageHead, { title: T.artUi.title, lede: T.artUi.lede },
-        h('div', { style: { marginTop: 16 } }, h(C.FilterChips, { label: T.artUi.filterLabel, options: T.artUi.filters, value: filter, onChange: f[1] }))),
-      h('section', { className: 'section' },
-        h('div', { className: 'ms-container' },
+      h(PageHead, { title: T.artUi.title, lede: T.artUi.lede, art: 'checklist' }),
+      h('section', { className: 'section ms-band', 'aria-label': T.artUi.title },
+        h('div', { className: 'ms-container stack-lg' },
+          h(C.PillChips, { label: T.artUi.filterLabel, options: chipOpts, value: filter, onChange: f[1] }),
           h('div', { className: 'a-grid' },
             shown.map(function (a, i) {
-              var sh = SHAPES[i % SHAPES.length];
-              return h(C.Card, { key: a.id, as: 'article', className: 'a-card' },
-                h('div', { className: 'a-card__top' }, h(C.ShapeLogo, { shape: sh[0], tone: sh[1], size: 'sm', label: '장식 도형' }), h(C.Badge, { tone: 'neutral' }, a.category)),
-                h('h2', { className: 'heading-3', style: { margin: 0 } }, h('a', { href: '#/articles/' + a.id }, a.title)),
-                h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, a.summary),
-                h('div', null, h(C.Badge, { tone: 'neutral' }, a.status)));
+              return h(C.ListCard, {
+                key: a.id, title: a.title, description: a.summary, href: '#/articles/' + a.id,
+                tags: [h(C.Badge, { key: 'c', tone: 'neutral' }, a.category), h(C.Badge, { key: 's', tone: 'neutral' }, a.status)],
+                icon: h(C.Illustration, { name: ART[i % ART.length], tone: ['blue', 'sun', 'mint', 'coral'][i % 4], size: 64 })
+              });
             }),
-            showNews && !hasNews ? h(C.Card, { as: 'article', className: 'a-card' },
-              h('div', { className: 'a-card__top' }, h(C.Badge, { tone: 'neutral' }, T.artUi.newsTitle)),
-              h('p', { className: 'body', style: { margin: 0 } }, T.artUi.news),
-              h('div', null, h(C.Badge, { tone: 'neutral' }, '준비 중'))) : null),
+            showNews && !hasNews ? h(C.ListCard, {
+              title: T.artUi.newsTitle, description: T.artUi.news, titleAs: 'h3', tag: { tone: 'neutral', label: '준비 중' },
+              icon: h(C.Illustration, { name: 'compass', tone: 'coral', size: 64 })
+            }) : null),
           !shown.length && !showNews ? h('p', { className: 'body' }, T.artUi.none) : null)));
   }
 
@@ -55,7 +56,7 @@
       return h(PageHead, { title: '글을 찾지 못했어요.' },
         h('div', { className: 'stack', style: { marginTop: 16 } },
           h(C.Notice, { tone: 'info' }, T.artUi.notFound),
-          h('div', null, h(C.Button, { variant: 'secondary', href: '#/articles' }, T.artUi.list))));
+          h('div', null, h(C.Button, { variant: 'secondary', pill: true, href: '#/articles' }, T.artUi.list))));
     }
     return h(React.Fragment, null,
       h(PageHead, { eyebrow: a.category, title: a.title }),
@@ -66,16 +67,16 @@
           h('div', { className: 'stack' }, a.body.map(function (p, i) { return h('p', { key: i, className: 'body-lg', style: { margin: 0 } }, p); })),
           h(C.Notice, { tone: 'info', title: T.artUi.source }, h('div', null, a.sourceName), h('div', { className: 'body-sm' }, a.sourceNote)),
           h('div', { className: 'row' },
-            h(C.Button, { href: '#/' }, T.artUi.toHome),
-            h(C.Button, { variant: 'link', href: '#/articles' }, T.artUi.list)))));
+            h(C.Button, { href: '#/', pill: true }, T.artUi.toHome),
+            h(C.Button, { variant: 'link', pill: true, href: '#/articles' }, T.artUi.list)))));
   }
 
   // ---------- FAQ ----------
   function ScreenFaq() {
     return h(React.Fragment, null,
-      h(PageHead, { title: T.faqUi.title, lede: T.faqUi.lede }),
-      h('section', { className: 'section' },
-        h('div', { className: 'ms-container faq-wrap' },
+      h(PageHead, { title: T.faqUi.title, lede: T.faqUi.lede, art: 'compass' }),
+      h('section', { className: 'section ms-band', 'aria-label': T.faqUi.title },
+        h('div', { className: 'ms-container faq-wrap stack-lg' },
           h(C.Accordion, { defaultOpenIndex: 0, items: T.faq.map(function (it) { return { q: it.q, a: h('p', { style: { margin: 0 } }, it.a) }; }) }),
           h(C.Card, { tone: 'emphasis' },
             h('h2', { className: 'heading-3', style: { margin: 0 } }, T.faqUi.blockedTitle),
@@ -140,6 +141,10 @@
             { label: '브랜드를 고른 세션 수', value: (d.brand_picked_sessions || 0) + '개' },
             { label: '프리미엄 페이지를 본 세션 수', value: (d.premium_viewed_sessions || 0) + '개' },
             { label: '비교 표를 본 세션 수', value: (d.premium_compare_viewed_sessions || 0) + '개' }] }),
+          h(StatBlock, { title: T.s4.reportTitle, rows: [
+            { label: '리포트 만들기를 시작한 세션 수', value: (d.report_started_sessions || 0) + '개' },
+            { label: '리포트를 완성한 세션 수', value: (d.report_generated_sessions || 0) + '개' },
+            { label: '리포트를 내보낸 세션 수(인쇄·CSV)', value: (d.report_exported_sessions || 0) + '개' }] }),
           h(StatBlock, { title: T.s4.funnelTitle, rows: [
             { label: '입력 시작', value: (f.input_started || 0) + '개' },
             { label: '입력 오류(빠진 항목)', value: (f.input_error || 0) + '개' },
@@ -156,14 +161,14 @@
     return h(React.Fragment, null,
       h(PageHead, { eyebrow: T.s4.eyebrow, title: T.s4.title, lede: T.s4.lede },
         h('div', { style: { marginTop: 16, maxWidth: 720 } }, h(C.Notice, { tone: 'info' }, T.s4.small))),
-      h('section', { className: 'section section--soft' }, h('div', { className: 'ms-container' }, body)));
+      h('section', { className: 'section ms-band' }, h('div', { className: 'ms-container' }, body)));
   }
 
   function ScreenNotFound() {
     return h(PageHead, { eyebrow: '404', title: T.notFound.title },
       h('div', { className: 'stack', style: { marginTop: 16 } },
         h('p', { className: 'body', style: { margin: 0 } }, T.notFound.body),
-        h('div', null, h(C.Button, { href: '#/' }, T.notFound.home))));
+        h('div', null, h(C.Button, { href: '#/', pill: true }, T.notFound.home))));
   }
 
   window.MSPages = { ScreenArticles: ScreenArticles, ScreenArticle: ScreenArticle, ScreenFaq: ScreenFaq, ScreenStats: ScreenStats, ScreenNotFound: ScreenNotFound };

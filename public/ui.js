@@ -43,7 +43,7 @@
     var p = window.location.pathname.replace(/\/+$/, '');
     if (/\/stats$/.test(p)) return 'stats';
     var r = window.location.hash.replace(/^#\/?/, '');
-    if (r === 'premium' || r === 'articles' || r === 'faq' || r === 'stats') return r;
+    if (r === 'premium' || r === 'articles' || r === 'faq' || r === 'stats' || r === 'report') return r;
     if (r === 'result' || r === 'sample') return r === 'sample' ? 'premium' : 'home'; // 옛 주소
     if (r.indexOf('articles/') === 0) return 'article:' + decodeURIComponent(r.slice(9));
     if (r === '' || r === 'main') return 'home';
@@ -71,7 +71,24 @@
   }
 
   // 프리미엄 페이지로 어디서 왔는지 기억해요('menu' 또는 'teaser').
-  var nav = { premiumFrom: 'menu' };
+  var nav = { premiumFrom: 'menu', reportCarry: null, reportFrom: 'menu' };
+
+  // 공지 닫은 상태는 이 탭에서만 기억해요(sessionStorage).
+  var announce = {
+    closed: function () { try { return sessionStorage.getItem('ms_announce_closed') === '1'; } catch (e) { return false; } },
+    close: function () { try { sessionStorage.setItem('ms_announce_closed', '1'); } catch (e) { /* 못 써도 화면은 계속 동작해요 */ } }
+  };
+
+  // 지역 목록: { 시·도 이름: [시·군·구 글자...] } 와 이름으로 찾기
+  function dispName(r) { return r.name + (r.accuracy_level === 0 ? T.s1.pending : ''); }
+  function buildRegions(opts) {
+    var obj = {};
+    opts.regions.forEach(function (r) { obj[dispName(r)] = r.children.map(function (c) { return c.label; }); });
+    return {
+      obj: obj,
+      byName: function (name) { return opts.regions.filter(function (r) { return dispName(r) === name; })[0]; }
+    };
+  }
 
   // ---------- 용어 풀이 (열고 닫기) ----------
   function buildGlossary(opts) {
@@ -149,6 +166,7 @@
   ];
   function navKeyOf(route) {
     if (route === 'home' || route === 'premium' || route === 'articles' || route === 'faq') return route;
+    if (route === 'report') return 'premium';
     if (route.indexOf('article:') === 0) return 'articles';
     return '';
   }
@@ -156,7 +174,6 @@
   function Shell(props) {
     var route = props.route;
     var base = route.split(':')[0];
-    var mobile = useMobile();
     var os = useState(false);
     var blockedOpen = os[0], setBlockedOpen = os[1];
     var lastTrigger = useRef(null);
@@ -183,10 +200,7 @@
 
     var cur = navKeyOf(route);
     var pre = /\/stats$/.test(window.location.pathname.replace(/\/+$/, '')) ? '/' : ''; // 통계 주소(/stats)에서는 홈 주소로 나가야 해요
-    var items = NAV.map(function (n) {
-      var label = n.key === 'premium' && mobile ? T.nav.premiumShort : T.nav[n.key];
-      return { label: label, href: pre + n.href, current: cur === n.key };
-    });
+    var items = NAV.map(function (n) { return { label: T.nav[n.key], href: pre + n.href, current: cur === n.key }; });
     var footLinks = NAV.map(function (n) { return { label: T.nav[n.key], href: pre + n.href }; });
     if (base === 'stats') { // 팀 전용 화면: 일반 머리글·푸터 대신 간단한 머리글만 써요
       return h('div', { className: 'app' },
@@ -195,18 +209,18 @@
     }
     return h('div', { className: 'app' },
       h('a', { className: 'skip-link', href: '#main', onClick: function (e) { e.preventDefault(); var m = document.getElementById('main'); if (m) m.focus(); } }, T.skip),
-      h(C.SiteHeader, { logo: T.brand, logoHref: pre + '#/', items: items, navLabel: T.nav.label }),
+      h(C.TopBar, { name: T.brand, href: pre + '#/', items: items, navLabel: T.nav.label }),
       h('main', { id: 'main', tabIndex: -1 }, props.children),
       h('div', { className: 'app-footer' },
         h(C.SiteFooter, { name: T.brand, about: T.footer.about, links: footLinks, notes: T.footer.notes, privacy: T.footer.privacy }),
-        h('div', { className: 'app-footer__more' },
+        h('div', { className: 'app-footer__more ms-no-print' },
           h('div', { className: 'app-footer__in' },
-            h('span', { ref: btnRef }, h(C.Button, { variant: 'secondary', size: 'sm', onClick: blockedOpen ? closeBlocked : openBlocked }, T.blocked.button)),
+            h('span', { ref: btnRef }, h(C.Button, { variant: 'secondary', size: 'sm', pill: true, onClick: blockedOpen ? closeBlocked : openBlocked }, T.blocked.button)),
             blockedOpen ? h(BlockedPanel, { screen: base, onClose: closeBlocked }) : null))));
   }
 
   window.MSUI = {
     h: h, clean: clean, wonText: wonText, pct: pct, goto: goto, reduced: reduced, scrollToEl: scrollToEl, kst: kst,
-    getRoute: getRoute, useRoute: useRoute, useMobile: useMobile, nav: nav, buildGlossary: buildGlossary, Glossary: Glossary, Shell: Shell
+    getRoute: getRoute, useRoute: useRoute, useMobile: useMobile, nav: nav, announce: announce, buildRegions: buildRegions, buildGlossary: buildGlossary, Glossary: Glossary, Shell: Shell
   };
 })();
