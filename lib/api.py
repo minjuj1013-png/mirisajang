@@ -3,10 +3,11 @@ import json
 
 from lib import calc
 from lib.recommend import recommend
+from lib.report import build_report
 from lib.stats import compute_stats
 from lib.validate import (ALL_DISTRICT, ApiError, CAPITAL_MAX, CAPITAL_MIN, EDITABLE_FIELDS, STAFF_MAX, STAFF_MIN,
                           validate_estimate, validate_event, validate_feedback, validate_preorder,
-                          validate_recommend)
+                          validate_recommend, validate_report)
 
 PUBLIC_DEV_SOURCE = "시험용 값 · 아직 근거 자료를 연결하지 않았어요"
 PUBLIC_DEV_STATUS = "시험용 가상 값"
@@ -50,6 +51,7 @@ class Api(object):
             "/api/options": {"GET": self.options},
             "/api/estimate": {"POST": self.estimate},
             "/api/recommend": {"POST": self.recommend},
+            "/api/report": {"POST": self.report},
             "/api/events": {"POST": self.events},
             "/api/feedback": {"POST": self.feedback},
             "/api/preorder": {"POST": self.preorder},
@@ -108,6 +110,10 @@ class Api(object):
     def recommend(self, body):
         inp = validate_recommend(self.seed, body)
         return recommend(self.seed, inp)
+
+    def report(self, body):
+        """프리미엄 리포트(베타). 규칙 기반이고 디스크에 쓰지 않아요."""
+        return build_report(self.seed, validate_report(self.seed, body))
 
     def estimate(self, body):
         inp = validate_estimate(self.seed, body)

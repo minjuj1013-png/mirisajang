@@ -49,8 +49,13 @@ EVENT_PROPS = {
     "brand_picked": ["brand_id"],
     "premium_viewed": ["from"],
     "premium_compare_viewed": ["from"],
+    "report_started": ["brand_count", "has_assumptions"],
+    "report_generated": ["brand_count", "ok_count"],
+    "report_exported": ["format"],
+    "report_viewed": ["from"],
 }
-NUMERIC_PROPS = ("fit_ok", "fit_tight", "fit_short", "fit_insufficient")  # 0~1000 정수만
+ENUM_PROPS = {"has_assumptions": ("yes", "no"), "format": ("print", "csv")}
+NUMERIC_PROPS = ("fit_ok", "fit_tight", "fit_short", "fit_insufficient", "brand_count", "ok_count")  # 0~1000 정수만
 SIMILARITY_ANSWERS = ("similar", "somewhat_different", "very_different", "unknown")
 RESPONDENTS = ("preparing", "operating", "none")
 FEEDBACK_TYPES = ("similarity", "blocked")
@@ -126,6 +131,85 @@ def _check_region_known(seed, out):
         raise ApiError("UNKNOWN_OPTION", 400, "목록에 없는 선택지예요.", {"region": "목록에 없는 지역이에요."})
 
 
+REPORT_EXTRA_FIELDS = [
+    {"key": "franchise_rate", "label": "가맹 비용 비율", "unit": "%", "min": 0, "max": 30},
+    {"key": "franchise_fixed", "label": "월 고정 가맹 비용", "unit": "만 원", "min": 0, "max": 1000},
+]
+
+
+def _check_overrides(overrides, fields, prefix, extra=()):
+    """수정한 값(overrides) 또는 리포트의 가정(assumptions) 검사. 깨끗한 dict를 돌려줌."""
+    clean = {}
+    if overrides is None:
+        return clean
+    if not isinstance(overrides, dict):
+        fields[prefix] = "수정한 값은 { } 모양이어야 해요."
+        return clean
+    spec = dict((f["key"], f) for f in list(EDITABLE_FIELDS) + list(extra))
+    for k, v in overrides.items():
+        key = "%s.%s" % (prefix, k)
+        if k not in spec:
+            fields[key] = "수정할 수 없는 항목이에요."
+        elif v is None or v == "":
+            continue  # 빈칸 = 수정 안 함
+        elif not _is_num(v):
+            fields[key] = "숫자로 입력해 주세요."
+        elif not (spec[k]["min"] <= v <= spec[k]["max"]):
+            fields[key] = "%s은(는) %s~%s%s 사이로 입력해 주세요." % (
+                spec[k]["label"], format(spec[k]["min"], ","), format(spec[k]["max"], ","), spec[k]["unit"])
+        else:
+            clean[k] = v
+    return clean
+
+
+REPORT_BRANDS_MIN, REPORT_BRANDS_MAX = 1, 3
+GOAL_MIN, GOAL_MAX = 0, 5000
+GOAL_MSG = "목표 월 순수익을 만 원 단위 정수로 적어 주세요(0~5,000)."
+
+
+def validate_report(seed, body):
+    body = _need_object(body)
+    fields, out = {}, {}
+    _check_capital(body, fields, out, True)
+    _check_region_and_staff(body, fields, out)
+    _check_district_shape(body, fields, out)
+
+    ids = body.get("brand_ids")
+    if not isinstance(ids, list) or not (REPORT_BRANDS_MIN <= len(ids) <= REPORT_BRANDS_MAX) \
+            or not all(isinstance(x, str) and x for x in ids):
+        fields["brand_ids"] = "비교할 브랜드를 1~3개 골라 주세요."
+    elif len(set(ids)) != len(ids):
+        fields["brand_ids"] = "같은 브랜드가 두 번 들어 있어요. 서로 다른 브랜드를 골라 주세요."
+    else:
+        out["brand_ids"] = list(ids)
+
+    out["assumptions"] = _check_overrides(body.get("assumptions"), fields, "assumptions", REPORT_EXTRA_FIELDS)
+
+    goal = body.get("goal")
+    if goal is not None:
+        if not isinstance(goal, dict):
+            fields["goal"] = GOAL_MSG
+        else:
+            for k in goal:
+                if k != "monthly_profit":
+                    fields["goal.%s" % k] = "알 수 없는 항목이에요."
+            mp = goal.get("monthly_profit")
+            if mp is not None and mp != "":
+                if (not _is_num(mp)) or int(mp) != mp or not (GOAL_MIN <= mp <= GOAL_MAX):
+                    fields["goal.monthly_profit"] = GOAL_MSG
+                else:
+                    out["goal"] = {"monthly_profit": int(mp)}
+
+    if fields:
+        raise ApiError("VALIDATION_ERROR", 400, "입력을 다시 확인해 주세요.", fields)
+    _check_region_known(seed, out)
+    known = set(b.get("id") for b in seed["brands"])
+    if any(x not in known for x in out["brand_ids"]):
+        raise ApiError("UNKNOWN_OPTION", 400, "목록에 없는 선택지예요.", {"brand_ids": "목록에 없는 브랜드가 있어요."})
+    _check_district_belongs(seed, out)
+    return out
+
+
 def validate_recommend(seed, body):
     body = _need_object(body)
     fields, out = {}, {}
@@ -167,26 +251,7 @@ def validate_estimate(seed, body):
         else:
             fields["brand_or_level"] = "로열티 수준을 골라 주세요."
 
-    overrides = body.get("overrides")
-    clean_ov = {}
-    if overrides is not None:
-        if not isinstance(overrides, dict):
-            fields["overrides"] = "수정한 값은 { } 모양이어야 해요."
-        else:
-            spec = dict((f["key"], f) for f in EDITABLE_FIELDS)
-            for k, v in overrides.items():
-                if k not in spec:
-                    fields["overrides.%s" % k] = "수정할 수 없는 항목이에요."
-                elif v is None or v == "":
-                    continue  # 빈칸 = 수정 안 함
-                elif not _is_num(v):
-                    fields["overrides.%s" % k] = "숫자로 입력해 주세요."
-                elif not (spec[k]["min"] <= v <= spec[k]["max"]):
-                    fields["overrides.%s" % k] = "%s은(는) %s~%s%s 사이로 입력해 주세요." % (
-                        spec[k]["label"], format(spec[k]["min"], ","), format(spec[k]["max"], ","), spec[k]["unit"])
-                else:
-                    clean_ov[k] = v
-    out["overrides"] = clean_ov
+    out["overrides"] = _check_overrides(body.get("overrides"), fields, "overrides")
 
     if fields:
         raise ApiError("VALIDATION_ERROR", 400, "입력을 다시 확인해 주세요.", fields)
@@ -214,6 +279,11 @@ def validate_session_id(body, fields):
 
 
 def _clean_prop_value(key, v, fields, prefix):
+    if key in ENUM_PROPS:
+        if v not in ENUM_PROPS[key]:
+            fields[prefix + key] = "%s 중 하나여야 해요." % ", ".join(ENUM_PROPS[key])
+            return None
+        return v
     if key in NUMERIC_PROPS:
         if not _is_num(v) or int(v) != v or not (0 <= v <= 1000):
             fields[prefix + key] = "0~1000 사이의 정수여야 해요."

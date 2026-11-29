@@ -15,7 +15,8 @@ BRAND_NOTE = "브랜드·업종별 매출 차이는 반영하지 않았어요."
 LEVEL_LABELS = {0: "자료 부족", 1: "자료 거의 없음", 2: "자료 일부", 3: "자료 충분"}
 
 # 수정 가능 항목 (화면 순서와 같음)
-OVERRIDE_KEYS = ("monthly_sales", "rent", "cogs_rate", "wage_per_staff")
+# franchise_rate/franchise_fixed는 /api/report의 assumptions에서만 들어옵니다(/api/estimate 검사는 허용하지 않음)
+OVERRIDE_KEYS = ("monthly_sales", "rent", "cogs_rate", "wage_per_staff", "franchise_rate", "franchise_fixed")
 
 ITEM_NAMES = {
     "S": "월 매출",
@@ -163,9 +164,10 @@ def classify_fit(capital, rng):
     return fit, {"shortfall_low": max(low - capital, 0), "shortfall_high": high - capital}
 
 
-def estimate(seed, inp):
+def estimate(seed, inp, detail=None):
     """inp는 lib/validate.py에서 검사를 마친 입력.
 
+    detail: 빈 dict를 넘기면 리포트용 내부 값(항목별 범위·출처 구분)을 채워 줍니다. 응답 필드는 바뀌지 않습니다.
     {"region": code, "staff": int(사장님 포함 일하는 사람 수, 1~10), ("brand_id": id | "royalty_level": id), "overrides": {...}}
     """
     region = _find(seed["regions"], "code", inp["region"])
@@ -178,6 +180,7 @@ def estimate(seed, inp):
 
     used_objs = []   # 실제 계산에 쓴 seed 값 객체(개발용 안내 판단용)
     trace = []
+    taken = {}  # 리포트용: 항목 기호 -> {"range", "obj", "overridden"}
     user_filled = False  # seed에 없던 값을 사용자가 채웠는가
 
     def take(key, name, override_key, seed_obj, seed_path):
@@ -189,13 +192,16 @@ def estimate(seed, inp):
             if rng is None:
                 user_filled = True
             trace.append(_user_entry(name))
+            taken[key] = {"range": (v, v), "obj": None, "overridden": True}
             return (v, v)
         if rng is None:
             trace.append({"item": name, "seed_path": seed_path, "source_name": None,
                           "year": None, "status": "자료 없음"})
+            taken[key] = {"range": None, "obj": None, "overridden": False}
             return None
         used_objs.append(seed_obj)
         trace.append(_trace_entry(seed, name, seed_path, [seed_obj]))
+        taken[key] = {"range": rng, "obj": seed_obj, "overridden": False}
         return rng
 
     # --- 월 매출, 임대료 ---
@@ -220,17 +226,25 @@ def estimate(seed, inp):
         base = "brands.%s" % brand["id"]
         royalty, margin = brand.get("royalty_rate"), brand.get("margin_rate")
         r_rng, m_rng = _range_of(royalty), _range_of(margin)
-        if r_rng is not None and m_rng is not None:
+        if "franchise_rate" in ov:  # 사용자가 본사에서 안내받은 가맹 비용 비율(리포트 전용)
+            f = (ov["franchise_rate"], ov["franchise_rate"])
+            if not (r_rng is not None and m_rng is not None):
+                user_filled = True
+            taken["f"] = {"range": f, "obj": None, "overridden": True}
+            trace.append(_user_entry(ITEM_NAMES["f"]))
+        elif r_rng is not None and m_rng is not None:
             f = (r_rng[0] + m_rng[0], r_rng[1] + m_rng[1])
+            taken["f"] = {"range": f, "obj": royalty, "overridden": False}
             used_objs.extend([royalty, margin])
             trace.append(_trace_entry(seed, ITEM_NAMES["f"],
                                       base + ".royalty_rate + " + base + ".margin_rate",
                                       [royalty, margin]))
         else:
             f = None
+            taken["f"] = {"range": None, "obj": None, "overridden": False}
             trace.append({"item": ITEM_NAMES["f"], "seed_path": base + ".royalty_rate + " + base + ".margin_rate",
                           "source_name": None, "year": None, "status": "자료 없음"})
-        F = take("F", ITEM_NAMES["F"], None, brand.get("fixed_monthly"), base + ".fixed_monthly")
+        F = take("F", ITEM_NAMES["F"], "franchise_fixed", brand.get("fixed_monthly"), base + ".fixed_monthly")
         brand_level = brand.get("accuracy_level", 0)
     else:
         level = _find(seed["royalty_levels"], "id", inp["royalty_level"])
@@ -254,6 +268,8 @@ def estimate(seed, inp):
         trace.append(_trace_entry(seed, "인건비 하한", "constants.min_wage", [min_wage]))
         trace.append(_trace_entry(seed, "인건비 상한(하한에 곱하는 계수)",
                                   "cost_assumptions.labor_high_multiplier", [mult_obj]))
+    taken["L"] = {"range": (L_lo, L_hi), "obj": None if "wage_per_staff" in ov else min_wage,
+                  "overridden": "wage_per_staff" in ov}
     labor = {
         "low": _floor(L_lo), "high": _ceil(L_hi), "unit": UNIT_MAN,
         "min_wage_monthly_won": min_wage["monthly_won"],
@@ -333,6 +349,8 @@ def estimate(seed, inp):
         "gap": gap,
     }
 
+    if detail is not None:
+        detail.update(taken=taken, brand=brand, geo=geo)
     if missing:
         result["status"] = "insufficient"
         return result
@@ -348,6 +366,8 @@ def estimate(seed, inp):
     v_hi = (c_hi + f_hi) / 100.0
     K_lo = R_lo + L_lo + F_lo
     K_hi = R_hi + L_hi + F_hi
+    if detail is not None:
+        detail.update(v_lo=v_lo, v_hi=v_hi, K_lo=K_lo, K_hi=K_hi, sales=(S_lo, S_hi))
 
     P_lo = S_lo * (1 - v_hi) - K_hi
     P_hi = S_hi * (1 - v_lo) - K_lo
