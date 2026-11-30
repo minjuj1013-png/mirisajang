@@ -2,6 +2,10 @@
    부품의 모양은 ds-v2/bundle.css 가 정하고, 여기서는 부품을 어떻게 늘어놓을지만 정해요. */
 
 body { margin: 0; background: var(--bg); }
+/* 글꼴 보정: bundle.css 의 [class^="ms-"]{font-family:inherit} 가 body.ms-root 의 글꼴을 지워서
+   body 에 디자인 시스템 글꼴을 다시 지정해요(선택자가 더 구체적이라 이겨요). */
+html, body.ms-root { font-family: var(--font-sans); }
+button, input, select, textarea { font-family: inherit; }
 .boot-msg { padding: var(--space-8) var(--space-6); font-size: 16px; color: var(--ink-muted); }
 .app { min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
 .app > main { flex: 1 0 auto; min-width: 0; }
