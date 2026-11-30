@@ -23,7 +23,7 @@ SENSITIVITY_RULE = ("월 매출 범위의 가운데 값을 기준(0%)으로 -40%
 COST_STRUCTURE_METHOD = ("share_pct는 각 항목 금액의 가운데 값이 전체 가운데 값 합에서 차지하는 비율(정수 %, 합이 100이 되게 "
                          "가장 큰 소수부부터 보정)이에요. share_low_pct·share_high_pct는 낮은 값끼리, 높은 값끼리 계산한 참고용 비율이에요.")
 PAYBACK_RULE = ("회수 기간(개월) = 개설 비용 합계 ÷ 월 순수익. 낮은 쪽은 개설 비용 낮은 값 ÷ 월 순수익 높은 값, "
-                "높은 쪽은 개설 비용 높은 값 ÷ 월 순수익 낮은 값이고, 낮은 쪽은 내림·높은 쪽은 올림해요.")
+                "높은 쪽은 개설 비용 높은 값 ÷ 월 순수익 낮은 값이고, 둘 다 올림해서 정수 개월로 보여 줘요.")
 
 CHECKLIST_COMMON = [
     "본사에서 최신 정보공개서를 받아 가맹점 수 변동, 계약 해지·종료 현황, 가맹점 평균 매출 정보를 읽어 보세요.",
@@ -145,15 +145,20 @@ def _sensitivity(est, detail):
     return points
 
 
+def _ceil_months(cost, monthly_profit):
+    """개월 수는 실제보다 짧게 보이지 않도록 올림(부동소수점 잡음은 소수 9째 자리에서 정리)."""
+    return int(math.ceil(round(cost / float(monthly_profit), 9)))
+
+
 def _payback(needed, profit):
     if needed is None or profit is None:
         return None
     if profit["high"] <= 0:
         return {"low": None, "high": None, "reason": "월 순수익이 모두 손실 구간이라 회수 기간을 정할 수 없어요"}
-    low = int(math.floor(needed["low"] / profit["high"]))
+    low = _ceil_months(needed["low"], profit["high"])
     if profit["low"] <= 0:
         return {"low": low, "high": None, "reason": "손실 구간이 겹쳐 회수 기간을 정할 수 없어요"}
-    return {"low": low, "high": int(math.ceil(needed["high"] / profit["low"])), "reason": None}
+    return {"low": low, "high": _ceil_months(needed["high"], profit["low"]), "reason": None}
 
 
 def _sources(seed, brand, labor_overridden, dev_used):

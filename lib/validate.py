@@ -2,6 +2,7 @@
 import math
 import re
 
+from lib.josa import with_eun_neun
 from lib.mask import mask_pii
 
 
@@ -155,8 +156,8 @@ def _check_overrides(overrides, fields, prefix, extra=()):
         elif not _is_num(v):
             fields[key] = "숫자로 입력해 주세요."
         elif not (spec[k]["min"] <= v <= spec[k]["max"]):
-            fields[key] = "%s은(는) %s~%s%s 사이로 입력해 주세요." % (
-                spec[k]["label"], format(spec[k]["min"], ","), format(spec[k]["max"], ","), spec[k]["unit"])
+            fields[key] = "%s %s~%s%s 사이로 입력해 주세요." % (
+                with_eun_neun(spec[k]["label"]), format(spec[k]["min"], ","), format(spec[k]["max"], ","), spec[k]["unit"])
         else:
             clean[k] = v
     return clean
