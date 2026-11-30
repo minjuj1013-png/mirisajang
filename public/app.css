@@ -40,7 +40,10 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
 .search-region .ms-field--bare .ms-field__select { font-size: 16px; }
 .search-region .ms-region { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
 @media (max-width: 479px) { .search-region .ms-region { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 719px) { .home-hero .ms-hero3__text { min-height: 196px; } }
+@media (max-width: 719px) { .home-hero .ms-hero3__text { min-height: 168px; } .home-hero .ms-announce { font-size: 14px; } }
+.card-reason { margin: var(--space-2) 0 0; }
+.rp-devb { display: inline-flex; }
+.rp-fillmsg { display: grid; gap: var(--space-2); justify-items: start; }
 
 /* ---------- 결과 영역 ---------- */
 .result { padding: var(--space-10) 0 var(--space-12); scroll-margin-top: var(--space-4); margin-top: var(--space-10); }
@@ -222,12 +225,79 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
   .rp-table th, .rp-table td { padding: var(--space-2); }
 }
 
+/* ---------- 금액 표기 보조 (환산 도움말과 프리셋은 앱이 직접 그려요) ---------- */
+.ms-field__preview, .ms-presets { display: none; }
+.search-cap, .rp-cap { min-width: 0; }
+.cap-presets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.cap-presets { gap: var(--space-1) var(--space-2); }
+.cap-presets .ms-chip { padding-left: 10px; padding-right: 10px; font-size: 13px; white-space: nowrap; }
+.rp-nw { white-space: nowrap; }
+.rp-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+.rp-stats .ms-stat__value { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.25; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+.rp-stats .ms-stat__top { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.rp-sb .ms-chart__summary { display: none; }
+.rp-payback__t { font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3; }
+
+/* ---------- 앱이 그리는 가로 막대(금액 표기를 맞추려고 직접 그렸어요) ---------- */
+.rp-rb, .rp-cmp { display: grid; gap: var(--space-2); min-width: 0; }
+.rp-rb__title { margin: 0; font-weight: 700; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.rp-track { position: relative; height: 18px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+.rp-track__seg { position: absolute; top: 0; bottom: 0; border: 1.5px solid var(--chart-outline); box-sizing: border-box; }
+.rp-track__seg--loss { background: repeating-linear-gradient(45deg, var(--danger-line) 0 3px, var(--danger-bg) 3px 7px); }
+.rp-track__seg--gain { background: radial-gradient(var(--bg) 1.3px, transparent 1.6px) 0 0 / 7px 7px, var(--success-line); }
+.rp-track__seg--need { background: repeating-linear-gradient(135deg, var(--chart-1) 0 3px, var(--brand-soft) 3px 7px); }
+.rp-track__zero { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.rp-track__mark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--brand); border-radius: 2px; box-shadow: 0 0 0 2px var(--bg); }
+.rp-rb__labels { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-rb__labels span { white-space: nowrap; }
+.rp-rb__sum { margin: 0; font-size: 14px; line-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.rp-leg { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--chart-outline); border-radius: var(--radius-xs); flex: none; }
+.rp-leg--loss { background: repeating-linear-gradient(45deg, var(--danger-line) 0 3px, var(--danger-bg) 3px 6px); }
+.rp-leg--gain { background: radial-gradient(var(--bg) 1.3px, transparent 1.6px) 0 0 / 6px 6px, var(--success-line); }
+.rp-leg--mark { background: var(--brand); width: 6px; }
+.rp-cmp__row { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.rp-cmp__name { font-weight: 700; font-size: 15px; }
+.rp-cmp__bar { display: grid; gap: var(--space-1); min-width: 0; }
+.rp-cmp__val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-cmp__val small { font-weight: 500; color: var(--ink-muted); }
+@media (max-width: 479px) { .rp-cmp__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+
+/* ---------- 리포트 입력 보강 ---------- */
+.rp-grid--top { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 859px) { .rp-grid--top { grid-template-columns: minmax(0, 1fr); } }
+.rp-need { padding: var(--space-4) var(--space-5); }
+.rp-fixed { min-width: 0; }
+.rp-roybtns { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.rp-roybtns .ms-btn { white-space: normal; text-align: left; height: auto; min-height: var(--control-md); max-width: 100%; line-height: 20px; padding-top: 8px; padding-bottom: 8px; }
+.rp-fixed > * { min-width: 0; max-width: 100%; }
+.rp-extra { display: none; }
+.rp-q--collapsed .ms-checklist__list > li:nth-child(n+6) { display: none; }
+.rp-print-head, .rp-print-foot { margin: 0; }
+
 /* ---------- 인쇄: 입력·내비게이션·푸터는 숨기고 리포트만 찍어요 ---------- */
+@page { margin: 14mm; }
 @media print {
   .skip-link, .rp-hero, .rp-input, .rp-run, .app-footer__more, .home-hero { display: none !important; }
-  .rp-result, .ms-band { background: var(--bg) !important; }
-  .rp-result { padding: 0; }
+  .rp-result, .ms-band { background: var(--bg) !important; padding-top: 0; padding-bottom: 0; }
   .rp-result .ms-rsec { padding: 0; border: 0; }
-  .rp-scroll { overflow: visible; }
-  .rp-brand, .rp-table tr, .rp-paylist li { break-inside: avoid; }
+  .rp-print-head { font-weight: 700; font-size: 12px; padding-bottom: var(--space-2); border-bottom: 1px solid var(--ink); margin-bottom: var(--space-3); }
+  .rp-print-foot { position: fixed; left: 0; right: 0; bottom: 0; font-size: 10px; text-align: center; color: var(--ink); background: var(--bg); }
+  /* 큰 블록은 쪽을 넘겨도 되고, 작은 조각은 중간에서 잘리지 않게 */
+  .rp-brand { break-inside: auto; }
+  .rp-stats, .ms-stat, .rp-rb, .rp-cmp__row, .rp-payback, .rp-paylist li, .ms-cmt, .ms-chk, .ms-sources__table tr, .rp-table tr, .ms-acc__item { break-inside: avoid; }
+  .rp-table thead, .ms-sources__table thead { display: table-header-group; }
+  .rp-table tr { break-inside: avoid; }
+  .rp-scroll { overflow: visible; border: 0; }
+  /* 접힌 설명과 '더 보기'로 숨긴 코멘트·질문도 모두 인쇄해요 */
+  details > *:not(summary) { display: block !important; }
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .ms-acc__q svg { display: none; }
+  .rp-extra { display: block !important; }
+  .rp-q--collapsed .ms-checklist__list > li:nth-child(n+6) { display: list-item !important; }
+  .rp-result .ms-cmt { padding: var(--space-2) var(--space-3); margin: 0; }
+  .rp-result .ms-cmt__rule { display: none; }
+  .rp-result .ms-checklist__list { gap: 0; }
+  .rp-result .ms-chk { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+  .rp-result .stack, .rp-result .rp-brand { gap: var(--space-2); }
 }

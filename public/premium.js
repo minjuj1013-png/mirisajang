@@ -98,7 +98,7 @@
   }
 
   function FaqPreview() {
-    var items = T.faq.filter(function (it) { return /프리미엄 리포트는|AI가 쓰나요|내보내나요/.test(it.q); });
+    var items = T.faq.filter(function (it) { return /프리미엄 리포트는|어떻게 만들어지나요|내보내나요/.test(it.q); });
     return h('section', { className: 'section ms-band', 'aria-labelledby': 'faqp-h' },
       h('div', { className: 'ms-container faq-wrap stack-lg' },
         h(C.SectionHead, { id: 'faqp-h', title: P.faqTitle, moreHref: '#/faq', moreLabel: P.faqMore }),

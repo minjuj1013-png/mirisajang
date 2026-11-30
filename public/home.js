@@ -10,7 +10,7 @@
   var useState = React.useState;
   var useEffect = React.useEffect;
   var useRef = React.useRef;
-  var man = C.fmt.man;
+  var man = U.fm;
 
   var CAP_MIN = 500, CAP_MAX = 100000, BRAND_PAGE_SIZE = 4;
   var TONE_MAP = { orange: 'accent', lavender: 'brand', sage: 'teal', black: 'ink' }; // 서버의 로고 힌트 -> 도형 로고 색
@@ -48,14 +48,11 @@
     var text = { fit: T.r.countText.ok, tight: T.r.countText.tight, short: T.r.countText.short, nodata: T.r.countText.insufficient }[s];
     return h(C.Badge, { tone: tone, size: 'md' }, text);
   }
-  function publishedPrice(amount) {
-    function won(n) { return Math.round(n * 10000).toLocaleString('ko-KR') + '원'; }
-    return amount.low === amount.high ? won(amount.low) : won(amount.low) + ' ~ ' + won(amount.high);
-  }
+  function publishedPrice(amount) { return U.fr(amount.low, amount.high); }
   function sourceLink(source) {
     return h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.name);
   }
-  function budgetMoney(amount) { return man(amount) + ' 원'; }
+  function budgetMoney(amount) { return U.won(amount); }
   function BudgetSteps(props) {
     return h(C.Card, { className: 'stack' },
       h('h4', { className: 'heading-3', style: { margin: 0 } }, '자본을 더하면 가능한 브랜드'),
@@ -96,7 +93,7 @@
       h('h4', { className: 'heading-3' }, '본사 공개 개설비'),
       h('p', { className: 'number-lg ms-num' }, publishedPrice(opening.total)),
       h('p', { className: 'body-sm ink-muted' }, opening.area + ' · ' + opening.tax),
-      h('p', { className: 'body-sm' }, '내 자본 ' + man(props.capital) + '원 · ' + opening.note),
+      h('p', { className: 'body-sm' }, '내 자본 ' + U.won(props.capital) + ' · ' + opening.note),
       h('details', null,
         h('summary', null, '개설비 항목별 금액'),
         h('ul', { className: 'list-bullets' }, opening.items.map(function (item) {
@@ -109,7 +106,7 @@
       h('p', { className: 'body-sm' }, sourceLink(source),
         source.year ? ' · ' + source.year + '년 자료' : '', ' · ' + source.checked_at + ' 확인'));
   }
-  function limitText(f) { return f.unit === '만 원' ? man(f.min) + ' ~ ' + man(f.max) + ' 원' : f.min + ' ~ ' + f.max + ' ' + f.unit; }
+  function limitText(f) { return f.unit === '만 원' ? U.fr(f.min, f.max) : f.min + ' ~ ' + f.max + ' ' + f.unit; }
 
   // ---------- 개수 요약 막대 (글자 + 도형 + 무늬) ----------
   var ORDER = ['ok', 'tight', 'short', 'insufficient'];
@@ -173,7 +170,7 @@
       h('h3', { className: 'ms-sr', id: 'rcta-h' }, T.cta.hidden),
       h(C.ListCard, {
         className: 'rcta__card', id: 'to-report', title: T.cta.title, description: T.cta.desc,
-        tag: { tone: 'info', label: T.cta.tag }, onClick: props.onGo,
+        tag: { tone: 'info', label: T.cta.tag }, onClick: function () { props.onGo(); },
         icon: h(C.Illustration, { name: 'report', size: 104 })
       }, h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.cta.extra)));
   }
@@ -381,8 +378,11 @@
           h('div', null, T.d.noNumbersList),
           missing.length ? h('div', null, T.d.noNumbersMissing(missing)) : null,
           h('div', null, brandCause ? T.d.causeBrand : T.d.causeRegion)),
-        labor ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.d.laborRef(C.fmt.range(labor.low, labor.high), U.wonText(labor.min_wage_monthly_won))) : null,
+        labor ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.d.laborRef(U.fr(labor.low, labor.high), U.wonText(labor.min_wage_monthly_won))) : null,
         h(C.Notice, { tone: 'warn' }, T.d.contract),
+        h(C.Notice, { tone: 'info', title: T.d.toReportTitle },
+          h('p', { style: { margin: '0 0 12px' } }, T.d.toReportBody),
+          h(C.Button, { variant: 'secondary', pill: true, size: 'sm', onClick: function () { props.onGoReport(card.id); } }, T.d.toReportBtn)),
         brandCause ? null : editCard,
         tail);
     }
@@ -433,7 +433,7 @@
   function ResultSection(props) {
     var res = props.res, opts = props.opts;
     var step = useState(0);
-    var limit = useState(BRAND_PAGE_SIZE);
+    var limit = useState({}); // 필터별로 펼친 개수를 따로 기억해요
     var grid = useRef(null);
     useEffect(function () {
       if (res.phase !== 'loading') return undefined;
@@ -466,11 +466,12 @@
         if (filter === 'insufficient') return !c.fit;
         return c.fit === filter;
       });
-      var shown = filtered.slice(0, limit[0]);
+      var curLimit = limit[0][filter] || BRAND_PAGE_SIZE;
+      var shown = filtered.slice(0, curLimit);
       var remaining = filtered.length - shown.length;
       var budgetSteps = d.capital_steps || [];
       function showMore() {
-        limit[1](limit[0] + BRAND_PAGE_SIZE);
+        var nl = Object.assign({}, limit[0]); nl[filter] = curLimit + BRAND_PAGE_SIZE; limit[1](nl);
         if (remaining <= BRAND_PAGE_SIZE) {
           requestAnimationFrame(function () {
             var next = grid.current && grid.current.children[shown.length];
@@ -496,7 +497,7 @@
           h(FocusHead, { id: 'result-title', title: T.r.title }),
           h('div', { className: 'stack' },
             h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
-              h('li', null, T.r.chipCapital(man(d.capital) + ' 원')), h('li', null, regionText), h('li', null, T.r.chipStaff(d.staff))),
+              h('li', null, T.r.chipCapital(U.won(d.capital))), h('li', null, regionText), h('li', null, T.r.chipStaff(d.staff))),
             h(C.Notice, { tone: 'info', title: T.r.allMissingTitle }, T.r.allMissing),
             h('div', null, h(C.Button, { variant: 'secondary', onClick: props.onChange }, T.r.changeRegion))));
         return h('section', { id: 'result', className: 'result ms-band', 'aria-labelledby': 'result-title' }, h('div', { className: 'ms-container' }, body));
@@ -509,19 +510,20 @@
         // 1. 내 조건 요약
         h('div', { className: 'stack' },
           h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
-            h('li', null, T.r.chipCapital(man(d.capital) + ' 원')),
+            h('li', null, T.r.chipCapital(U.won(d.capital))),
             h('li', null, regionText),
             h('li', null, T.r.chipStaff(d.staff))),
-          h(C.DataStatus, { kind: 'partial' }, opts.dev_notice)),
+          h(C.DataStatus, { kind: 'partial' }, opts.dev_notice),
+          h(C.Notice, { tone: 'info' }, T.r.regionNote)),
         // 2. 개수 요약 + 필터
         h('div', { className: 'stack' },
           h('h3', { className: 'heading-2' }, T.r.summaryTitle(counts.ok || 0)),
           h('p', { className: 'body ink-muted', style: { margin: 0 } }, T.r.summaryLede),
           h(StatusBar, { counts: counts }),
+          h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, T.r.fitNote),
           budgetSteps.length ? h(BudgetSteps, { steps: budgetSteps }) : null,
           h(C.PillChips, { label: T.r.filterLabel, options: filterOpts, value: filter, onChange: function (value) {
             props.setFilter(value);
-            limit[1](BRAND_PAGE_SIZE);
           } })),
         // 3. 카드 목록
         h('div', { className: 'stack' },
@@ -535,7 +537,8 @@
                 capitalLabel: opening ? '본사 공개 개설비' : undefined,
                 capitalText: opening ? publishedPrice(opening.total) : undefined,
                 capitalNote: opening ? opening.area + ' · ' + opening.tax : undefined,
-                capitalChart: opening ? h(BrandBudgetChart, { cost: opening.total, capital: d.capital, max: scaleMax }) : null,
+                capitalChart: opening ? h(React.Fragment, null, h(BrandBudgetChart, { cost: opening.total, capital: d.capital, max: scaleMax }),
+                  c.summary && !c.summary.profit && c.summary.missing && c.summary.missing.length ? h('p', { className: 'body-sm ink-muted card-reason' }, T.r.noProfitReason(c.summary.missing)) : null) : null,
                 capitalGap: opening ? capitalShortfall(c) : null,
                 statusText: opening ? T.r.countText[c.fit || 'insufficient'] : undefined,
                 netProfit: c.summary && c.summary.profit ? { low: c.summary.profit.low, high: c.summary.profit.high } : null,
@@ -551,11 +554,12 @@
         h('section', { id: 'detail', className: 'detail-section', 'aria-labelledby': 'detail-heading' },
           h('div', { className: 'result__top' }, h('h3', { className: 'heading-2', id: 'detail-heading' }, T.d.title),
             h(C.Button, { variant: 'link', onClick: toCards }, T.r.toCards)),
+          sel && filtered.indexOf(sel) < 0 ? h(C.Notice, { tone: 'info' }, T.r.hiddenByFilter) : null,
           sel
             ? h(BrandDetail, {
               key: inputKey(res.input) + ':' + sel.id, card: sel, opts: opts, input: res.input,
               initial: res.initial && res.initial.id === sel.id ? res.initial.data : null,
-              excluded: d.excluded_costs, brandNote: d.brand_note
+              excluded: d.excluded_costs, brandNote: d.brand_note, onGoReport: props.onGoReport
             })
             : h('p', { className: 'body' }, T.d.pickNone)),
         // 5. 의견
@@ -722,8 +726,9 @@
       setTimeout(function () { var el = document.getElementById('ms-capital'); if (el) el.focus({ preventScroll: true }); }, 400);
     }
 
-    function goReport() { // 현재 입력과 고른 브랜드를 리포트 화면으로 가져가요
-      U.nav.reportCarry = { form: { capital: form.capital, region: { sido: form.region.sido, sigungu: form.region.sigungu }, staff: form.staff }, brands: selected ? [selected] : [] };
+    function goReport(brandId) { // 현재 입력과 고른 브랜드를 리포트 화면으로 가져가요
+      var pick = typeof brandId === 'string' ? brandId : selected;
+      U.nav.reportCarry = { form: { capital: form.capital, region: { sido: form.region.sido, sigungu: form.region.sigungu }, staff: form.staff }, brands: pick ? [pick] : [] };
       U.nav.reportFrom = 'home';
       U.goto('#/report');
     }
@@ -734,24 +739,29 @@
     var sl = useState(1);
     var slide = T.home.slides[sl[0] - 1];
     var ann = useState(!U.announce.closed());
+    var mobile = U.useMobile();
     function closeAnn() { U.announce.close(); ann[1](false); var m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }
 
     return h(React.Fragment, null,
       h(C.HeroBand, {
         overlap: true, className: 'home-hero',
-        top: ann[0] ? h(C.AnnounceBar, { label: T.home.announceLabel, tone: 'info', closeLabel: T.home.announceClose, onClose: closeAnn }, T.home.announce) : null,
+        top: ann[0] ? h(C.AnnounceBar, { label: T.home.announceLabel, tone: 'info', closeLabel: T.home.announceClose, onClose: closeAnn }, mobile ? T.home.announceShort : T.home.announce) : null,
         title: slide.title, subtitle: slide.sub,
         art: h(C.Illustration, { name: slide.art, tone: 'white', size: 168 }),
         controls: h(C.SlidePager, { current: sl[0], total: T.home.slides.length, onChange: sl[1], autoPlay: false, label: T.home.slidesLabel })
       }),
       h('div', { className: 'ms-container search-wrap', id: 'search' },
         h(C.FloatSearchCard, {
-          label: T.home.cardLabel, weights: [1.8, 2.2, 1.4], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
+          label: T.home.cardLabel, weights: [3, 2.2, 1.3], submitLabel: busy ? T.s1.submitting : T.s1.submit, submitDisabled: busy, onSubmit: submit,
           slots: [
-            h(C.NumberField, {
-              id: 'ms-capital', variant: 'bare', label: T.s1.capital, value: form.capital, onChange: setCapital, placeholder: T.s1.capitalPlaceholder,
-              hint: T.s1.capitalHint, error: errors.capital, presets: [3000, 5000, 10000, 20000]
-            }),
+            h('div', { className: 'search-cap' },
+              h(C.NumberField, {
+                id: 'ms-capital', variant: 'bare', label: T.s1.capital, value: form.capital, onChange: setCapital, placeholder: T.s1.capitalPlaceholder,
+                hint: T.s1.capitalHint + (form.capital != null ? ' = ' + U.won(form.capital) : ''), error: errors.capital
+              }),
+              h('div', { className: 'cap-presets', role: 'group', 'aria-label': T.s1.capital + ' 빠른 선택' }, [3000, 5000, 10000, 20000].map(function (n) {
+                return h(C.Chip, { key: n, selected: form.capital === n, onClick: function () { setCapital(n); } }, U.won(n));
+              }))),
             h('div', { className: 'search-region' }, h(C.RegionSelect, {
               variant: 'bare', regions: regionObj, value: form.region, onChange: setRegion, sidoLabel: T.s1.sido, sigunguLabel: T.s1.sigungu, error: errors.region
             })),

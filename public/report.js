@@ -33,38 +33,98 @@
   // 화면 밖 보관(같은 탭에서 다른 페이지에 다녀와도 남아요. 새로고침하면 사라져요).
   var saved = {
     form: { capital: null, region: { sido: '', sigungu: '' }, staff: '', brands: [], a: {}, goal: null },
-    phase: 'input', data: null, openAssume: false, seq: 0
+    phase: 'input', data: null, openAssume: true, seq: 0
   };
 
-  // ---------- 숫자 글자 만들기 (서버가 준 값을 그대로, 소수 둘째 자리까지) ----------
-  function n2(x) { return Math.round(x * 100) / 100; }
-  function loc(x) { return x.toLocaleString('ko-KR', { maximumFractionDigits: 2 }); }
-  function fm(n) {
-    if (n == null) return '';
-    var neg = n < 0, a = Math.abs(n2(n)), out;
-    if (a >= 10000) {
-      var e = Math.floor(a / 10000), r = n2(a - e * 10000);
-      out = e.toLocaleString('ko-KR') + '억' + (r ? ' ' + loc(r) + '만' : '');
-    } else { out = loc(a) + '만'; }
-    return (neg ? '−' : '') + out;
-  }
-  function fr(lo, hi) {
-    if (lo == null || hi == null) return '자료 부족';
-    return lo === hi ? fm(lo) + ' 원' : fm(lo) + ' ~ ' + fm(hi) + ' 원';
-  }
-  function plain(lo, hi) { return lo === hi ? loc(lo) : loc(lo) + ' ~ ' + loc(hi); }
-  function months(p) {
-    if (!p || (p.low == null && p.high == null)) return null;
-    return p.high != null ? (p.low === p.high ? p.low : p.low + ' ~ ' + p.high) + '개월' : null;
-  }
+  // ---------- 숫자 글자 만들기 (ui.js 의 fm/won/fr 한 곳을 써요) ----------
+  var fm = U.fm, won = U.won, fr = U.fr, plain = function (lo, hi) { return lo === hi ? U.num1(lo) : U.num1(lo) + ' ~ ' + U.num1(hi); };
   function bname(b) { return H.brandName(b.name); }
   function fitText(fit) { return T.r.countText[fit || 'insufficient']; }
   function fitBadge(fit) { return h(C.Badge, { tone: FIT_BADGE[fit] || 'neutral', size: 'md' }, fitText(fit)); }
   function remainText(rem) {
     if (!rem) return '자료 부족';
     if (rem.high < 0) return '부족 ' + fr(-rem.high, -rem.low);
-    if (rem.low < 0) return '최대 ' + fm(-rem.low) + ' 원 부족할 수 있고, 최대 ' + fm(rem.high) + ' 원이 남을 수 있어요';
+    if (rem.low < 0) return '최대 ' + won(-rem.low) + ' 부족할 수 있고, 최대 ' + won(rem.high) + '이 남을 수 있어요';
     return '남는 금액 ' + fr(rem.low, rem.high);
+  }
+  function estBadge() { return h(C.Badge, { tone: 'estimate' }); }
+  function devBadge() { return h('span', { className: 'rp-devb', title: R.devNote }, h(C.Badge, { tone: 'warning' }, '시험용 값 포함'), h('span', { className: 'ms-sr' }, ' (' + R.devNote + ')')); } // 글자로 알려요(색만 의존하지 않아요)
+  function usedOf(b) { return b.monthly.assumptions_used || []; }
+  function devUsed(b) { return usedOf(b).some(function (u) { return u.origin === '시험용 가상 값'; }); }
+  function originOf(b, item) { var u = usedOf(b).filter(function (x) { return x.item === item; })[0]; return u ? u.origin : ''; }
+  // 숫자와 '만 원'은 줄바꿈하지 않고, 범위는 '~' 뒤에서만 줄이 바뀌어요
+  function sval(lo, hi) {
+    if (lo == null || hi == null) return null;
+    if (lo === hi) return h('span', { className: 'rp-nw' }, won(lo));
+    return h(React.Fragment, null, h('span', { className: 'rp-nw' }, fm(lo) + ' ~'), ' ', h('span', { className: 'rp-nw' }, fm(hi) + ' 원'));
+  }
+  function fixHint(missing) { // 서버가 알려 준 없는 항목 이름으로 정확히 안내해요
+    var rate = missing.indexOf('가맹 비용 비율') >= 0, fixed = missing.indexOf('고정 가맹 비용') >= 0;
+    if (rate && fixed) return R.insufficientFix;
+    if (rate) return '월 고정 가맹 비용은 넣으셨어요. 가맹 비용 비율도 넣어 주세요.';
+    if (fixed) return '가맹 비용 비율은 넣으셨어요. 월 고정 가맹 비용도 넣어 주세요.';
+    return '위 항목을 직접 넣으면 월 손익을 계산해 보여 드려요.';
+  }
+  function Tile(props) { // 값이 하나면 단일 값, 둘이면 범위, 없으면 '자료 부족'
+    var v = sval(props.lo, props.hi);
+    if (v == null) return h(C.StatTile, { label: props.label, missing: true, missingNote: props.missingNote });
+    return h(C.StatTile, { label: props.label, value: v, emphasis: props.emphasis, note: props.note,
+      badge: h('span', { className: 'rp-badges' }, estBadge(), props.dev ? devBadge() : null) });
+  }
+  function months(p) {
+    if (!p || p.high == null) return null;
+    return (p.low === p.high ? p.low : p.low + ' ~ ' + p.high) + '개월';
+  }
+
+  // ---------- 가로 막대 (금액은 ui.js 표기를 써요) ----------
+  function Track(props) { // props: min, max, segs[{from,to,kind}], marker
+    var span = (props.max - props.min) || 1;
+    function pc(v) { return Math.max(0, Math.min(100, (v - props.min) / span * 100)); }
+    return h('div', { className: 'rp-track', 'aria-hidden': 'true' },
+      props.segs.map(function (g, i) { return h('span', { key: i, className: 'rp-track__seg rp-track__seg--' + g.kind, style: { left: pc(g.from) + '%', width: Math.max(pc(g.to) - pc(g.from), 1.2) + '%' } }); }),
+      props.min < 0 ? h('span', { className: 'rp-track__zero', style: { left: pc(0) + '%' } }) : null,
+      props.marker != null ? h('span', { className: 'rp-track__mark', style: { left: pc(props.marker) + '%' } }) : null);
+  }
+  function RangeBar2(props) { // 월 순수익 범위: 손실은 빗금, 이익은 점무늬 + 글자
+    var lo = props.low, hi = props.high, pad = (Math.max(Math.abs(lo), Math.abs(hi)) || 1) * 0.1;
+    var min = Math.min(lo, 0) - (lo < 0 ? pad : 0), max = Math.max(hi, 0) + pad;
+    var segs = [];
+    if (lo < 0) segs.push({ from: lo, to: Math.min(hi, 0), kind: 'loss' });
+    if (hi > 0) segs.push({ from: Math.max(lo, 0), to: hi, kind: 'gain' });
+    var sum = lo === hi ? '월 순수익 ' + won(lo) : lo < 0 && hi > 0 ? '월 순수익 ' + fr(lo, hi) + ' · 손실과 이익이 모두 나타날 수 있어요' : lo >= 0 ? '월 순수익 ' + fr(lo, hi) + ' · 범위 전체가 이익이에요' : '월 순수익 ' + fr(lo, hi) + ' · 범위 전체가 손실이에요';
+    return h('div', { className: 'rp-rb', role: 'img', 'aria-label': props.title + ': ' + sum },
+      h('p', { className: 'rp-rb__title' }, props.title, ' ', props.dev ? devBadge() : null),
+      h(Track, { min: min, max: max, segs: segs }),
+      h('div', { className: 'rp-rb__labels', 'aria-hidden': 'true' }, h('span', null, lo === hi ? '' : '최소 ' + won(lo)), h('span', null, lo === hi ? won(hi) : '최대 ' + won(hi))),
+      h('p', { className: 'rp-rb__sum' }, h('span', { className: 'rp-leg rp-leg--loss', 'aria-hidden': 'true' }), '손실 구간 ', h('span', { className: 'rp-leg rp-leg--gain', 'aria-hidden': 'true' }), '이익 구간 · ', sum));
+  }
+  function FitBar(props) { // 필요 자금 범위와 내 자본 위치
+    var n = props.needed, my = props.my;
+    if (!n) return h(C.DataStatus, { kind: 'missing' }, '필요 자금 자료가 부족해서 막대를 그리지 않았어요.');
+    var max = Math.max(n.high, my) * 1.12;
+    var one = n.low === n.high;
+    var msg = props.fit === 'ok' ? '내 자본이 필요 자금보다 많아요.' : props.fit === 'tight' ? '내 자본이 필요 자금 범위 안에 있어서 빠듯할 수 있어요.' : '내 자본이 필요 자금보다 적어요.';
+    return h('div', { className: 'rp-rb', role: 'img', 'aria-label': '필요 자금 ' + fr(n.low, n.high) + ', 내 자본 ' + won(my) + '. ' + msg },
+      h('p', { className: 'rp-rb__title' }, '필요 자금과 내 자본'),
+      h(Track, { min: 0, max: max, segs: [{ from: n.low, to: n.high, kind: 'need' }], marker: my }),
+      h('div', { className: 'rp-rb__labels', 'aria-hidden': 'true' }, h('span', null, one ? '필요 자금 약 ' + won(n.low) : '최소 ' + won(n.low)), one ? null : h('span', null, '최대 ' + won(n.high))),
+      h('p', { className: 'rp-rb__sum' }, h('span', { className: 'rp-leg rp-leg--mark', 'aria-hidden': 'true' }), '내 자본 ' + won(my) + ' · ', msg));
+  }
+  function Compare2(props) { // 브랜드 2~3개를 같은 눈금에서 견줘요
+    var items = props.items, vals = [];
+    items.forEach(function (x) { if (x.low != null) { vals.push(x.low, x.high); } });
+    var min = Math.min.apply(null, vals.concat([0])), max = Math.max.apply(null, vals.concat([0]));
+    var pad = (max - min) * 0.08 || 1; if (min < 0) min -= pad; max += pad;
+    return h('div', { className: 'rp-cmp', role: 'group', 'aria-label': props.title },
+      h('p', { className: 'rp-rb__title' }, props.title, ' ', props.dev ? devBadge() : null),
+      items.map(function (x, i) {
+        var has = x.low != null, segs = [];
+        if (has) { if (x.low < 0) segs.push({ from: x.low, to: Math.min(x.high, 0), kind: 'loss' }); if (x.high > 0 || x.low >= 0) segs.push({ from: Math.max(x.low, 0), to: x.high, kind: props.kind || 'need' }); }
+        return h('div', { key: i, className: 'rp-cmp__row' },
+          h('div', { className: 'rp-cmp__name' }, x.label),
+          h('div', { className: 'rp-cmp__bar' }, h(Track, { min: min, max: max, segs: segs }),
+            h('div', { className: 'rp-cmp__val' }, has ? fr(x.low, x.high) : '자료 부족', has ? h('small', null, ' 추정') : null)));
+      }));
   }
 
   var lastKeys = {}; // 이미 스크롤한 표시(다른 페이지에 다녀왔을 때 다시 스크롤하지 않아요)
@@ -97,13 +157,13 @@
     var rows = [];
     function row() { rows.push([].slice.call(arguments)); }
     function section(title, head) { rows.push([]); row('[' + title + ']'); row.apply(null, head); }
-    var m = d.meta, inp = d.input, B = d.brands;
+    var m = d.meta, inp = d.input, B = d.brands, anyDev = B.some(devUsed);
     row('미리사장 프리미엄 리포트(공개 베타, 결제 없음)');
-    row('만든 시각(서버 기준)', m.generated_at);
+    row('만든 시각', U.kst(m.generated_at) + ' (한국 시간)');
     row('분석 방식', m.engine_label + ' · AI가 쓴 글이 아니에요');
     row('금액 단위', '만 원(열 머리에 적은 단위를 따라요)');
     row('안내', '모든 금액은 추정 범위예요. ' + R.contract);
-    if (m.is_dev_data) row('시험용 가상 값 안내', m.data_notice || '시험용 가상 값이 일부 쓰였어요. 실제 판단에 쓰지 마세요.');
+    if (m.is_dev_data || anyDev) row('시험용 가상 값 안내', m.data_notice || '시험용 가상 값이 일부 쓰였어요. 실제 판단에 쓰지 마세요.');
 
     section('요약', ['항목', '값']);
     row('한 줄 요약', d.summary.headline);
@@ -119,6 +179,8 @@
       b.cost_structure.items.forEach(function (it) {
         row(bname(b), it.name, it.low, it.high, it.share_pct, b.opening_cost.area, b.opening_cost.tax, '본사 공개 금액(실제와 다를 수 있어요)');
       });
+      var nt = b.capital.needed_total;
+      row(bname(b), '합계', nt.low, nt.high, 100, b.opening_cost.area, b.opening_cost.tax, '추정 범위');
     });
 
     section('필요 자금', ['브랜드', '내 자본(만 원)', '필요 자금 최소(만 원)', '필요 자금 최대(만 원)', '남는 금액 최소(만 원, 음수는 부족)', '남는 금액 최대(만 원, 음수는 부족)', '상태', '추정 여부']);
@@ -130,7 +192,7 @@
     section('월 손익', ['브랜드', '계산 상태', '월 순수익 최소(만 원)', '월 순수익 최대(만 원)', '손익분기 월 매출 최소(만 원)', '손익분기 월 매출 최대(만 원)', '인건비 최소(만 원)', '인건비 최대(만 원)', '회수 기간 최소(개월)', '회수 기간 최대(개월)', '회수 기간 설명', '목표 월 순수익(만 원)', '목표까지 부족 최소(만 원, 음수는 이미 넘음)', '목표까지 부족 최대(만 원, 음수는 이미 넘음)', '메모']);
     B.forEach(function (b) {
       var o = b.monthly, p = o.profit, be = o.breakeven, pb = o.payback_months, g = o.goal_gap;
-      var note = o.status === 'insufficient' ? '자료 부족: ' + o.missing.join(', ') + ' · ' + R.insufficientFix : (o.status === 'ok_user_values' ? '내가 입력한 값을 포함해 계산했어요(추정)' : '추정 범위');
+      var note = o.status === 'insufficient' ? '자료 부족: ' + o.missing.join(', ') + ' · ' + fixHint(o.missing) : (o.status === 'ok_user_values' ? '내가 입력한 값을 포함해 계산했어요(추정)' : '추정 범위');
       row(bname(b), o.status === 'insufficient' ? '자료 부족' : '계산함',
         p ? p.low : '자료 부족', p ? p.high : '자료 부족', be && be.low != null ? be.low : '자료 부족', be && be.high != null ? be.high : '자료 부족',
         o.labor.low, o.labor.high, pb && pb.low != null ? pb.low : '자료 부족', pb && pb.high != null ? pb.high : '자료 부족', pb && pb.reason ? pb.reason : '',
@@ -173,7 +235,7 @@
     section('안내 문구', ['구분', '문구']);
     m.notices.forEach(function (n) { row('안내', n); });
     d.disclaimers.forEach(function (n) { row('주의', n); });
-    row('주의', '시험용 가상 값이 쓰인 항목은 실제 창업 판단에 쓰지 마세요.');
+    if (anyDev) row('주의', '시험용 가상 값이 쓰인 항목은 실제 창업 판단에 쓰지 마세요.');
     return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n';
   }
   function todayStamp() {
@@ -232,7 +294,8 @@
   function SecSummary(props) {
     var d = props.d, B = d.brands, inp = d.input;
     var needs = B.map(function (b) { return b.capital.needed_total; }).filter(Boolean);
-    var profits = B.map(function (b) { return b.monthly.profit; }).filter(Boolean);
+    var withProfit = B.filter(function (b) { return b.monthly.profit; });
+    var profits = withProfit.map(function (b) { return b.monthly.profit; });
     var minLow = function (a) { return Math.min.apply(null, a.map(function (x) { return x.low; })); };
     var maxHigh = function (a) { return Math.max.apply(null, a.map(function (x) { return x.high; })); };
     var within = B.filter(function (b) { return d.summary.within_capital.indexOf(b.id) >= 0; });
@@ -241,12 +304,14 @@
     return h(C.ReportSection, { number: 1, id: 'rp-s1', title: '요약', summary: '내 조건과 선택한 브랜드의 핵심을 먼저 봐요.' },
       h('p', { className: 'body-lg', style: { margin: 0 } }, d.summary.headline),
       h('ul', { className: 'chips-static', 'aria-label': '내 조건' },
-        h('li', null, '자본 ' + fm(inp.capital) + ' 원'), h('li', null, regionText), h('li', null, '일하는 사람 ' + inp.staff + '명'),
+        h('li', null, '자본 ' + won(inp.capital)), h('li', null, regionText), h('li', null, '일하는 사람 ' + inp.staff + '명'),
         h('li', null, '브랜드 ' + B.length + '곳 비교')),
       h('div', { className: 'rp-stats' },
-        h(C.StatTile, { label: '내 자본', value: fm(inp.capital), unit: '원', badge: null }),
-        h(C.StatTile, needs.length ? { label: multi ? '필요 자금 범위(선택한 브랜드 전체)' : '필요 자금 범위', low: minLow(needs), high: maxHigh(needs), note: multi ? '가장 낮은 값부터 가장 높은 값까지예요.' : '본사 공개 개설비 합계예요.' } : { label: '필요 자금 범위', missing: true }),
-        h(C.StatTile, profits.length ? { label: multi ? '월 순수익 범위(계산된 브랜드 전체)' : '월 순수익 범위', low: minLow(profits), high: maxHigh(profits), emphasis: true, note: '입력한 가정 기준 추정이에요. 세전이에요.' } : { label: '월 순수익 범위', missing: true, missingNote: '월 손익은 자료 부족이에요. 가맹 비용을 입력하면 계산해 보여 드려요.' })),
+        h(C.StatTile, { label: '내 자본', value: h('span', { className: 'rp-nw' }, won(inp.capital)), badge: null }),
+        needs.length ? h(Tile, { label: multi ? '필요 자금 범위(선택한 브랜드 중 가장 낮은 곳 ~ 가장 높은 곳)' : '필요 자금', lo: minLow(needs), hi: maxHigh(needs), note: multi ? '선택한 브랜드 중 필요 자금이 가장 낮은 곳의 값부터 가장 높은 곳의 값까지예요.' : '본사 공개 개설비 합계예요.' }) : h(Tile, { label: '필요 자금' }),
+        profits.length ? h(Tile, { label: multi ? '월 순수익(계산된 브랜드 전체)' : '월 순수익', lo: minLow(profits), hi: maxHigh(profits), emphasis: true, dev: withProfit.some(devUsed), note: '입력한 가정 기준 추정이에요. 세전이에요.' })
+          : h(Tile, { label: '월 순수익', missingNote: '월 손익은 자료 부족이에요. 가맹 비용을 입력하면 계산해 보여 드려요.' })),
+      withProfit.some(devUsed) ? h('p', { className: 'body-sm', style: { margin: 0 } }, devBadge(), ' ', R.devNote) : null,
       h('div', { className: 'stack' },
         h('p', { className: 'label', style: { margin: 0 } }, '내 자본 안에 들어오는 브랜드'),
         h('div', { className: 'rp-chiprow' }, within.length ? within.map(function (b) { return h(C.Badge, { key: b.id, tone: 'success', size: 'md' }, bname(b)); }) : h('span', { className: 'body' }, '없어요. 자본이 필요 자금 범위 안에 모두 들어오는 브랜드가 없어요.'))));
@@ -263,15 +328,16 @@
         }
         var chart = costItems(cs), tot = chart.reduce(function (a, x) { return a + x.value; }, 0);
         var mismatch = chart.some(function (x) { return Math.round(x.value / tot * 100) !== x.share; });
-        var src = oc.source || {};
+        var src = oc.source || {}, nt = b.capital.needed_total;
         return h('div', { key: b.id, className: 'rp-brand' },
           h(BrandHead, { b: b, noFit: true }),
-          h(C.StackedBar, { title: '개설비 항목별 비중', items: chart.map(function (x) { return { label: x.label, value: x.value }; }), totalLabel: '개설비 합계' }),
+          h('div', { className: 'rp-sb' }, h(C.StackedBar, { title: '개설비 항목별 비중', items: chart.map(function (x) { return { label: x.label, value: x.value }; }), totalLabel: '개설비 합계' })),
+          h('p', { className: 'body', style: { margin: 0 } }, '개설비 합계 ', h('b', { className: 'rp-nw' }, fr(nt.low, nt.high)), ' ', estBadge()),
           h(Tbl, {
             caption: bname(b) + ' 개설비 항목표',
-            head: ['항목', '금액 범위', '비중', '비고'], cols: ['', '', 'rp-nw', 'rp-hide-sm'],
-            rows: cs.items.map(function (it) { return { cells: [it.name, fr(it.low, it.high), it.share_pct + '%', it.high > it.low ? '범위로 안내돼요' : '-'] }; })
-              .concat([{ strong: true, cells: ['합계', fr(b.capital.needed_total.low, b.capital.needed_total.high), '100%', oc.area + ' · ' + oc.tax] }])
+            head: ['항목', '금액', '비중', '비고'], cols: ['', '', 'rp-nw', 'rp-hide-sm'],
+            rows: cs.items.map(function (it) { return { cells: [it.name, it.low === 0 && it.high === 0 ? '없음(0만 원)' : fr(it.low, it.high), it.share_pct + '%', it.high > it.low ? '범위로 안내돼요' : '-'] }; })
+              .concat([{ strong: true, cells: ['합계', fr(nt.low, nt.high), '100%', oc.area + ' · ' + oc.tax] }])
           }),
           mismatch ? h('p', { className: 'caption ink-muted', style: { margin: 0 } }, '표의 비중은 서버가 정수로 맞춘 값이에요. 그래프는 반올림 방식이 달라 1%p 안팎으로 다를 수 있어요.') : null,
           h('p', { className: 'body-sm', style: { margin: 0 } }, '기준 면적 ' + oc.area + ' · 부가세 기준 ' + oc.tax + (oc.note ? ' · ' + oc.note : '')),
@@ -286,35 +352,42 @@
         var n = b.capital.needed_total, rem = b.capital.remaining_after;
         return h('div', { key: b.id, className: 'rp-brand' },
           h(BrandHead, { b: b }),
-          h(C.CapitalFitBar, n ? { low: n.low, high: n.high, myCapital: cap } : {}),
-          h('p', { className: 'body', style: { margin: 0 } }, '필요 자금 ' + (n ? fr(n.low, n.high) : '자료 부족') + ' · 내 자본 ' + fm(cap) + ' 원 → ', h('b', null, remainText(rem)), ' ', n ? h(C.Badge, { tone: 'estimate' }) : null));
+          h(FitBar, { needed: n, my: cap, fit: b.capital.fit }),
+          h('p', { className: 'body', style: { margin: 0 } }, '필요 자금 ' + (n ? fr(n.low, n.high) : '자료 부족') + ' · 내 자본 ' + won(cap) + ' → ', h('b', null, remainText(rem)), ' ', n ? estBadge() : null));
       }));
   }
 
   function PaybackBlock(props) {
-    var pb = props.pb;
-    var body;
-    if (!pb || (pb.low == null && pb.high == null && !pb.reason)) body = h('p', { className: 'body', style: { margin: 0 } }, '회수 기간을 정할 수 없어요.');
-    else if (pb.low == null && pb.high == null) body = h('p', { className: 'body', style: { margin: 0 } }, pb.reason || '회수 기간을 정할 수 없어요.');
-    else if (pb.high == null) body = h('div', { className: 'stack' }, h('p', { className: 'stat-xl', style: { margin: 0 } }, '가장 빠르면 ' + pb.low + '개월'), h('p', { className: 'body-sm', style: { margin: 0 } }, pb.reason));
-    else body = h('p', { className: 'stat-xl', style: { margin: 0 } }, months(pb));
-    return h('div', { className: 'rp-payback' }, h('p', { className: 'label', style: { margin: 0 } }, '투자 회수 기간 ', pb && pb.low != null ? h(C.Badge, { tone: 'estimate' }) : null), body);
+    var pb = props.pb, title, sub = null;
+    if (!pb) title = '회수 기간을 정할 수 없어요';
+    else if (pb.high != null) title = months(pb);
+    else {
+      title = '회수 기간을 정할 수 없어요';
+      sub = pb.low != null
+        ? '월 순수익이 손실일 수도 있는 범위라서 높은 쪽 기간은 정할 수 없어요. 이익이 가장 크게 나는 경우에만 약 ' + pb.low + '개월이에요.'
+        : (pb.reason || null);
+    }
+    return h('div', { className: 'rp-payback' },
+      h('p', { className: 'label', style: { margin: 0 } }, '투자 회수 기간 ', pb && pb.high != null ? estBadge() : null),
+      h('p', { className: 'stat-xl rp-payback__t', style: { margin: 0 } }, title),
+      sub ? h('p', { className: 'body-sm', style: { margin: 0 } }, sub) : null);
   }
 
   function SecMonthly(props) {
     var B = props.d.brands;
     var anyInsufficient = B.some(function (b) { return b.monthly.status === 'insufficient'; });
     return h(C.ReportSection, { number: 4, id: 'rp-s4', title: '월 손익', summary: '입력한 가정으로 계산한 월 순수익과 손익분기, 회수 기간이에요.', allowBreak: true },
-      h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, R.originNote),
+      h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, R.originNote, ' ', R.devNote),
       B.map(function (b) {
-        var o = b.monthly, ins = o.status === 'insufficient';
-        var laborTile = h(C.StatTile, { label: '인건비(월)', low: o.labor.low, high: o.labor.high, note: '최저임금 기준 하한부터 계산했고 사장님 몫이 포함돼 있어요.' });
+        var o = b.monthly, ins = o.status === 'insufficient', dev = devUsed(b);
+        var laborNote = originOf(b, '인건비(사장님 포함)') === '내 입력' ? '내가 넣은 1인당 인건비 기준이에요. 사장님 몫이 포함돼 있어요. 월급 기준이고 4대보험·퇴직금은 빠져 있어요.' : '최저임금 기준 하한부터 계산했고 사장님 몫이 포함돼 있어요. 월급 기준이고 4대보험·퇴직금은 빠져 있어요.';
+        var laborTile = h(Tile, { label: '인건비(월)', lo: o.labor.low, hi: o.labor.high, note: laborNote });
         var used = h(Tbl, {
           caption: bname(b) + ' 계산에 쓴 가정',
           head: ['항목', '값', '출처 구분'],
           rows: o.assumptions_used.map(function (u) {
             var v;
-            if (u.value != null) v = u.unit === '%' ? loc(u.value) + '%' : fm(u.value) + ' 원';
+            if (u.value != null) v = u.unit === '%' ? U.num1(u.value) + '%' : won(u.value);
             else if (u.range) v = u.unit === '%' ? plain(u.range.low, u.range.high) + '%' : fr(u.range.low, u.range.high);
             else v = '자료 없음';
             return { cells: [u.item, v, h(C.Badge, { tone: ORIGIN_TONE[u.origin] || 'neutral' }, u.origin)] };
@@ -326,25 +399,27 @@
             h(C.Notice, { tone: 'info', title: R.insufficientTitle },
               h('div', null, o.reason || R.insufficientBody),
               o.missing.length ? h('div', null, '자료가 없는 항목: ' + o.missing.join(', ') + '.') : null,
-              h('div', null, R.insufficientFix)),
-            h('div', { className: 'rp-stats' }, h(C.StatTile, { label: '월 순수익', missing: true }), h(C.StatTile, { label: '손익분기 월 매출', missing: true }), laborTile),
+              h('div', null, fixHint(o.missing))),
+            h('div', { className: 'rp-stats' }, h(Tile, { label: '월 순수익' }), h(Tile, { label: '손익분기 월 매출' }), laborTile),
             used);
         }
         var p = o.profit, be = o.breakeven, g = o.goal_gap;
         return h('div', { key: b.id, className: 'rp-brand' },
           h(BrandHead, { b: b }),
           h('div', { className: 'rp-stats' },
-            h(C.StatTile, p ? { label: '월 순수익', low: p.low, high: p.high, emphasis: true, note: '세전·감가상각 전 금액이에요.' } : { label: '월 순수익', missing: true }),
-            h(C.StatTile, be && be.low != null ? { label: '손익분기 월 매출', low: be.low, high: be.high, note: '이 매출을 넘으면 이익이 나기 시작해요.' } : { label: '손익분기 월 매출', missing: true, missingNote: (be && be.reason) || '비용 비율이 높아 계산할 수 없어요.' }),
+            h(Tile, { label: '월 순수익', lo: p && p.low, hi: p && p.high, emphasis: true, dev: dev, note: '세전·감가상각 전 금액이에요.' }),
+            h(Tile, { label: '손익분기 월 매출', lo: be && be.low, hi: be && be.high, dev: dev, note: '이 매출을 넘으면 이익이 나기 시작해요.', missingNote: (be && be.reason) || '비용 비율이 높아 계산할 수 없어요.' }),
             laborTile),
-          p ? h(C.RangeBar, { title: '월 순수익 범위', low: p.low, high: p.high }) : null,
-          o.sensitivity ? h(Tbl, {
-            caption: bname(b) + ' 월 매출이 달라질 때의 월 순수익 범위',
-            head: ['월 매출 변화', '월 매출', '월 순수익 범위(추정)'],
-            rows: o.sensitivity.map(function (s) { return { strong: s.change_pct === 0, cells: [(s.change_pct > 0 ? '+' : s.change_pct < 0 ? '−' : '') + Math.abs(s.change_pct) + '%', fm(s.sales) + ' 원', fr(s.profit.low, s.profit.high)] }; })
-          }) : null,
+          p ? h(RangeBar2, { title: '월 순수익 범위', low: p.low, high: p.high, dev: dev }) : null,
+          o.sensitivity ? h('div', { className: 'stack' },
+            h('p', { className: 'rp-rb__title' }, '월 매출이 달라질 때 ', dev ? devBadge() : null),
+            h(Tbl, {
+              caption: bname(b) + ' 월 매출이 달라질 때의 월 순수익 범위',
+              head: ['월 매출 변화', '월 매출', '월 순수익(추정)'],
+              rows: o.sensitivity.map(function (s) { return { strong: s.change_pct === 0, cells: [(s.change_pct > 0 ? '+' : s.change_pct < 0 ? '-' : '') + Math.abs(s.change_pct) + '%', won(s.sales), fr(s.profit.low, s.profit.high)] }; })
+            })) : null,
           h(PaybackBlock, { pb: o.payback_months }),
-          g ? h('p', { className: 'body', style: { margin: 0 } }, '목표 월 순수익 ' + fm(g.target) + ' 원 · ' + (g.gap_high <= 0 ? '월 순수익 범위 전체가 목표를 넘어요.' : g.gap_low <= 0 ? '목표가 월 순수익 범위 안에 있어요. 높은 쪽에서만 달성돼요.' : '목표까지 ' + fr(g.gap_low, g.gap_high) + ' 부족해요.')) : null,
+          g ? h('p', { className: 'body', style: { margin: 0 } }, '목표 월 순수익 ' + won(g.target) + ' · ' + (g.gap_high <= 0 ? '월 순수익 범위 전체가 목표를 넘어요.' : g.gap_low <= 0 ? '목표가 월 순수익 범위 안에 있어요. 높은 쪽에서만 달성돼요.' : '목표까지 ' + fr(g.gap_low, g.gap_high) + ' 부족해요.')) : null,
           used);
       }),
       anyInsufficient ? h('div', { className: 'ms-no-print' }, h(C.Button, { variant: 'secondary', pill: true, onClick: props.onRedo }, R.redo)) : null);
@@ -353,39 +428,59 @@
   function SecCompare(props) {
     var d = props.d, B = d.brands, cmp = d.compare;
     function rangeItems(arr) { return B.map(function (b, i) { var x = arr[i]; return x && x.low != null && x.high != null ? { label: bname(b), low: x.low, high: x.high } : { label: bname(b) }; }); }
+    var profItems = rangeItems(cmp.profit);
+    var dev = B.some(function (b) { return b.monthly.profit && devUsed(b); });
+    var allSame = profItems.every(function (x) { return x.low != null; }) && profItems.every(function (x) { return x.low === profItems[0].low && x.high === profItems[0].high; });
     return h(C.ReportSection, { number: 5, id: 'rp-s5', title: '브랜드 나란히 비교', summary: '선택한 브랜드를 같은 축에서 견줘 봐요.', allowBreak: true },
-      h(C.BarCompare, { title: '개설비 합계(필요 자금)', items: rangeItems(cmp.opening_total) }),
-      h(C.BarCompare, { title: '월 순수익', items: rangeItems(cmp.profit) }),
-      h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, '입력한 가정은 선택한 모든 브랜드에 같게 적용돼서 월 순수익 범위가 같게 나올 수 있어요. 브랜드마다 다른 가맹 비용은 본사 안내를 받아 다시 넣어 보세요.'),
-      h('div', { className: 'rp-payrow' }, h('p', { className: 'chart-title label', style: { margin: 0 } }, '투자 회수 기간'),
+      h(Compare2, { title: '개설비 합계(필요 자금)', items: rangeItems(cmp.opening_total) }),
+      allSame
+        ? h('div', { className: 'rp-cmp' }, h('p', { className: 'rp-rb__title' }, '월 순수익 ', dev ? devBadge() : null),
+            h('p', { className: 'body', style: { margin: 0 } }, B.map(bname).join(', ') + ': ', h('b', { className: 'rp-nw' }, fr(profItems[0].low, profItems[0].high)), ' ', estBadge()),
+            h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, '입력한 가정이 모든 브랜드에 같아서 월 순수익이 같게 나와요. 브랜드마다 다른 가맹 비용은 본사 안내를 받아 다시 넣어 보세요.'))
+        : [h(Compare2, { key: 'p', title: '월 순수익', items: profItems, dev: dev, kind: 'gain' }),
+           h('p', { key: 'n', className: 'body-sm ink-muted', style: { margin: 0 } }, '입력한 가정은 선택한 모든 브랜드에 같게 적용돼요.')],
+      h('div', { className: 'rp-payrow' }, h('p', { className: 'rp-rb__title' }, '투자 회수 기간'),
         h('ul', { className: 'rp-paylist' }, B.map(function (b, i) {
-          var pb = cmp.payback[i], txt = !pb ? '자료 부족' : (pb.high != null ? months(pb) : pb.low != null ? '가장 빠르면 ' + pb.low + '개월(높은 쪽은 정할 수 없어요)' : '정할 수 없어요');
+          var pb = cmp.payback[i];
+          var txt = !pb ? '자료 부족' : pb.high != null ? months(pb) : '정할 수 없어요' + (pb.low != null ? ' (이익이 가장 크게 나는 경우에만 약 ' + pb.low + '개월)' : '');
           return h('li', { key: b.id }, h('span', null, bname(b)), h('b', null, txt));
         }))),
       cmp.notes.length ? h(C.Notice, { tone: 'info', title: '비교할 때 참고해 주세요' }, h('ul', { className: 'list-bullets' }, cmp.notes.map(function (n, i) { return h('li', { key: i }, n); }))) : null);
   }
 
+  var COMMENT_SHOW = 3, QUESTION_SHOW = 5;
+  function MoreBtn(props) { // 인쇄에서는 숨겨요(내용은 인쇄 때 모두 펼쳐져요)
+    return h('div', { className: 'ms-no-print' }, h(C.Button, { variant: 'secondary', size: 'sm', pill: true, onClick: props.onClick, 'aria-expanded': props.open ? 'true' : 'false' }, props.label));
+  }
+
   function SecComments(props) {
     var d = props.d, engine = d.meta.engine_label;
+    var st = useState({}), open = st[0];
     return h(C.ReportSection, { number: props.n, id: 'rp-s6', title: '자동 분석 코멘트', summary: '정해 둔 규칙으로 쓴 코멘트예요.', allowBreak: true },
       h('p', { className: 'body', style: { margin: 0 } }, R.commentRule),
-      h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, R.aiNext),
       d.brands.map(function (b) {
+        var more = b.comments.length > COMMENT_SHOW, isOpen = !!open[b.id];
         return h('div', { key: b.id, className: 'rp-brand' }, h(BrandHead, { b: b, noFit: true }),
           h('div', { className: 'stack' }, b.comments.map(function (c, i) {
-            return h(C.CommentCard, { key: i, engine: engine, tone: c.tone }, h('p', { style: { margin: 0 } }, c.text));
-          })));
+            return h('div', { key: i, className: i >= COMMENT_SHOW && !isOpen ? 'rp-extra' : '' },
+              h(C.CommentCard, { engine: engine, tone: c.tone }, h('p', { style: { margin: 0 } }, c.text)));
+          })),
+          more ? h(MoreBtn, { open: isOpen, label: isOpen ? '코멘트 접기' : '코멘트 더 보기 (' + (b.comments.length - COMMENT_SHOW) + '개)', onClick: function () { var n = Object.assign({}, open); n[b.id] = !isOpen; st[1](n); } }) : null);
       }));
   }
 
   function SecQuestions(props) {
     var d = props.d;
+    var st = useState({}), open = st[0];
+    function block(key, title, qs, idOf) {
+      var more = qs.length > QUESTION_SHOW, isOpen = !!open[key];
+      return h('div', { key: key, className: 'rp-brand' },
+        h('div', { className: isOpen || !more ? '' : 'rp-q--collapsed' }, h(C.ChecklistBlock, { title: title, items: qs.map(function (q, i) { return { id: idOf(i), label: q }; }) })),
+        more ? h(MoreBtn, { open: isOpen, label: isOpen ? '질문 접기' : '질문 더 보기 (' + (qs.length - QUESTION_SHOW) + '개)', onClick: function () { var n = Object.assign({}, open); n[key] = !isOpen; st[1](n); } }) : null);
+    }
     return h(C.ReportSection, { number: props.n, id: 'rp-s7', title: '본사에 물을 질문', summary: '계약 전에 확인하면서 체크해 보세요. 체크는 이 화면에서만 유지돼요.', allowBreak: true },
-      d.brands.map(function (b) {
-        return h('div', { key: b.id, className: 'rp-brand' },
-          h(C.ChecklistBlock, { title: bname(b) + ' · 본사에 물을 질문', items: b.questions_for_hq.map(function (q, i) { return { id: b.id + '-' + i, label: q }; }) }));
-      }),
-      h(C.ChecklistBlock, { title: '공통 확인 항목', items: d.checklist_common.map(function (q, i) { return { id: 'c-' + i, label: q }; }) }));
+      d.brands.map(function (b) { return block(b.id, bname(b) + ' · 본사에 물을 질문', b.questions_for_hq, function (i) { return b.id + '-' + i; }); }),
+      block('common', '공통 확인 항목', d.checklist_common, function (i) { return 'c-' + i; }));
   }
 
   function SecBasis(props) {
@@ -414,7 +509,21 @@
 
   function ReportView(props) {
     var d = props.d, multi = d.brands.length > 1;
+    var anyDev = d.brands.some(devUsed);
+    var cm = useState(false), cmTimer = useRef(null);
+    useEffect(function () { return function () { clearTimeout(cmTimer.current); }; }, []);
+    function csvClick() { props.onCsv(); cm[1](true); clearTimeout(cmTimer.current); cmTimer.current = setTimeout(function () { cm[1](false); }, 3000); }
+    // 인쇄할 때 접힌 설명(계산 근거 등)을 모두 펼치고, 끝나면 원래대로 접어요
+    useEffect(function () {
+      var opened = [];
+      function before() { opened = []; [].slice.call(document.querySelectorAll('#report-result details')).forEach(function (el) { if (!el.open) { el.open = true; opened.push(el); } }); }
+      function after() { opened.forEach(function (el) { el.open = false; }); opened = []; }
+      window.addEventListener('beforeprint', before); window.addEventListener('afterprint', after);
+      return function () { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+    }, []);
     return h('section', { id: 'report-result', className: 'rp-result ms-band', 'aria-labelledby': 'report-title' },
+      h('p', { className: 'ms-print-only rp-print-head' }, '미리사장 · 프리미엄 리포트(공개 베타) · ' + U.kst(d.meta.generated_at) + ' (한국 시간)'),
+      h('p', { className: 'ms-print-only rp-print-foot' }, '시험용 값 포함 시 실제 창업 판단에 쓰지 마세요. 계약 전 본사·가맹거래사 확인용이에요.'),
       h('div', { className: 'ms-container stack-lg' },
         h('div', { className: 'stack' },
           h(TabbableHead, { id: 'report-title', title: R.reportTitle, subtitle: '만든 시각 ' + U.kst(d.meta.generated_at) + ' (한국 시간)' }),
@@ -429,11 +538,12 @@
         h(SecComments, { d: d, n: multi ? 6 : 5 }),
         h(SecQuestions, { d: d, n: multi ? 7 : 6 }),
         h(SecBasis, { d: d, n: multi ? 8 : 7 }),
-        h(C.ExportBar, { onPrint: props.onPrint, onCsv: props.onCsv, printLabel: R.printLabel, csvLabel: R.csvLabel, note: R.exportNote })));
+        h(C.ExportBar, { onPrint: props.onPrint, onCsv: csvClick, printLabel: R.printLabel, csvLabel: R.csvLabel, note: R.exportNote }),
+        h('div', { role: 'status', className: 'ms-no-print' }, cm[0] ? h(C.Notice, { tone: 'info' }, R.csvDone) : null)));
   }
 
   // ---------- 조건 입력 ----------
-  function numErr(f, v) { if (v != null && (v < f.min || v > f.max)) return f.label + ' 칸은 ' + f.min + '~' + f.max + (f.unit === '%' ? '%' : '만 원') + ' 사이로 적어 주세요.'; return ''; }
+  function numErr(f, v) { if (v != null && (v < f.min || v > f.max)) return f.label + ' 칸은 ' + U.num1(f.min) + '~' + U.num1(f.max) + (f.unit === '%' ? '%' : '만 원') + ' 사이로 적어 주세요.'; return ''; }
 
   function ScreenReport(props) {
     var opts = props.opts;
@@ -462,6 +572,7 @@
     var live = useState(''), maxMsg = useState(false);
     var rec = useState({ status: 'idle', cards: [] });
     var runRef = useRef(0);
+    var lockRef = useRef(false); // 제출을 연달아 눌러도 한 번만 보내요
 
     useEffect(function () { saved.form = form; }, [form]);
     useEffect(function () { saved.phase = phase; }, [phase]);
@@ -534,6 +645,8 @@
     function submit() {
       var e = validate();
       if (Object.keys(e).length) { es[1](e); focusError(e); return; }
+      if (lockRef.current) return;
+      lockRef.current = true;
       es[1]({});
       var p = basePayload();
       p.brand_ids = form.brands.slice();
@@ -551,11 +664,12 @@
       var reduce = U.reduced(), t0 = Date.now(), timers = [];
       ph[1]('running'); ds[1](null); st[1](reduce ? 4 : 0);
       live[1](R.runLive);
-      if (!reduce) [300, 600, 900, 1200].forEach(function (ms, i) { timers.push(setTimeout(function () { if (runRef.current === mine) st[1](i + 1); }, ms)); });
+      if (!reduce) [250, 500, 750, 1000].forEach(function (ms, i) { timers.push(setTimeout(function () { if (runRef.current === mine) st[1](i + 1); }, ms)); });
       API.report(payload).then(function (r) {
-        var wait = reduce ? 0 : Math.max(0, 1300 - (Date.now() - t0));
+        var wait = reduce ? 0 : Math.max(0, 1050 - (Date.now() - t0));
         setTimeout(function () {
           if (runRef.current !== mine) return;
+          lockRef.current = false;
           timers.forEach(clearTimeout);
           if (r.ok && r.data) {
             ds[1](r.data); ph[1]('done'); live[1](R.doneLive);
@@ -603,6 +717,20 @@
       var br = (opts.brands || []).filter(function (b) { return b.id === id; })[0] || c;
       return h('li', { key: id }, R.royalty(bname(br), plain(roy.low, roy.high), roy.tax || '부가세 기준 미표기'));
     }).filter(Boolean);
+    var fillMsg = useState(null); // { text, undo }
+    var royBtns = form.brands.map(function (id) {
+      var c = cards[id], roy = c && c.opening_cost && c.opening_cost.monthly_royalty;
+      if (!roy || roy.low !== roy.high) return null;
+      var br = (opts.brands || []).filter(function (b) { return b.id === id; })[0] || c;
+      var whole = Math.ceil(roy.low), exact = whole === roy.low;
+      var label = (form.brands.length > 1 ? bname(br) + ' ' : '') + '본사 공개 로열티(' + U.num1(roy.low) + '만 원) 넣기' + (exact ? '' : ' (정수 ' + whole + '만 원으로)');
+      return h(C.Button, { key: id, variant: 'secondary', size: 'sm', pill: true, onClick: function () {
+        var prev = formRef.current.a.franchise_fixed;
+        setA('franchise_fixed', whole);
+        if (prev != null && prev !== whole) fillMsg[1]({ text: '입력해 둔 ' + U.num1(prev) + '만 원을 ' + U.num1(whole) + '만 원으로 바꿨어요.', undo: prev });
+        else fillMsg[1]({ text: bname(br) + ' 본사 공개 로열티를 월 고정 가맹 비용 칸에 넣었어요. \'내 입력\'으로 계산되고 직접 고칠 수 있어요. 가맹 비용 비율은 자동으로 넣지 않아요.' });
+      } }, label);
+    }).filter(Boolean);
     var errCount = Object.keys(errors).length;
     var busy = phase === 'running';
 
@@ -626,12 +754,16 @@
         h('div', { className: 'ms-container' },
           h('form', { className: 'rp-form stack-lg', noValidate: true, onSubmit: function (e) { e.preventDefault(); if (!busy) submit(); } },
             h('h2', { className: 'heading-2', id: 'rp-input-h' }, R.stepInput),
-            h('div', { className: 'rp-grid' },
-              h(C.NumberField, {
-                id: 'rp-capital', label: R.capital, value: form.capital, placeholder: T.s1.capitalPlaceholder, hint: R.capitalHint,
-                error: errors.capital, presets: [3000, 5000, 10000, 20000],
-                onChange: function (v) { setF({ capital: v }); clearErr('capital'); }
-              }),
+            h('div', { className: 'rp-grid rp-grid--top' },
+              h('div', { className: 'rp-cap' },
+                h(C.NumberField, {
+                  id: 'rp-capital', label: R.capital, value: form.capital, placeholder: T.s1.capitalPlaceholder,
+                  hint: R.capitalHint + (form.capital != null ? ' = ' + won(form.capital) : ''), error: errors.capital,
+                  onChange: function (v) { setF({ capital: v }); clearErr('capital'); }
+                }),
+                h('div', { className: 'cap-presets', role: 'group', 'aria-label': R.capital + ' 빠른 선택' }, [3000, 5000, 10000, 20000].map(function (n) {
+                  return h(C.Chip, { key: n, selected: form.capital === n, onClick: function () { setF({ capital: n }); clearErr('capital'); } }, won(n));
+                }))),
               h('div', { className: 'rp-region' }, h(C.RegionSelect, {
                 regions: regions.obj, value: form.region, sidoLabel: T.s1.sido, sigunguLabel: T.s1.sigungu, error: errors.region,
                 onChange: function (v) { setF({ region: { sido: v.sido, sigungu: v.sigungu } }); clearErr('region'); }
@@ -651,17 +783,26 @@
               rec[0].status === 'loading' ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, R.brandsLoading) : null,
               brandList,
               royaltyNotes.length ? h(C.Notice, { tone: 'info', title: R.royaltyTitle }, h('ul', { className: 'list-bullets' }, royaltyNotes)) : null),
+            h(C.Card, { tone: 'emphasis', className: 'rp-need' },
+              h('p', { className: 'heading-3', style: { margin: 0 } }, R.needTitle),
+              h('p', { className: 'body', style: { margin: '4px 0 0' } }, R.needBody)),
             h('details', { className: 'rp-assume', open: openAssume, onToggle: function (e) { if (e.target.open !== openAssume) oa[1](e.target.open); } },
               h('summary', null, R.assumeSummary),
               h('div', { className: 'rp-assume__body stack' },
                 h('p', { className: 'body ink-muted', style: { margin: 0 } }, R.assumeLede),
                 h(C.Notice, { tone: 'info' }, h('ul', { className: 'list-bullets' }, [R.assumeSame, R.assumeFranchise, R.assumePair, R.assumeSample].map(function (t, i) { return h('li', { key: i }, t); }))),
                 h('div', { className: 'rp-grid' }, FIELDS.map(function (f) {
-                  return h(C.NumberField, {
+                  var fld = h(C.NumberField, {
                     key: f.key, id: 'rp-a-' + f.key, label: f.label + (f.unit === '%' ? '(%)' : ''), unit: f.unit, value: form.a[f.key] == null ? null : form.a[f.key],
-                    placeholder: '비워 두면 기본값', hint: (f.hint ? f.hint + ' ' : '') + f.min + '~' + f.max + (f.unit === '%' ? '%' : '만 원') + ' 사이로 적어요.',
+                    placeholder: '비워 두면 기본값', hint: (f.hint ? f.hint + ' ' : '') + U.num1(f.min) + '~' + U.num1(f.max) + (f.unit === '%' ? '%' : '만 원') + ' 사이로 적어요.',
                     error: errors['a.' + f.key], onChange: function (v) { setA(f.key, v); }
                   });
+                  if (f.key !== 'franchise_fixed') return fld;
+                  return h('div', { key: f.key, className: 'rp-fixed stack' }, fld,
+                    royBtns.length ? h('div', { className: 'rp-roybtns' }, royBtns) : null,
+                    h('div', { role: 'status', className: 'rp-fillmsg' },
+                      fillMsg[0] ? h('p', { className: 'body-sm ink-muted', style: { margin: 0 } }, fillMsg[0].text) : null,
+                      fillMsg[0] && fillMsg[0].undo != null ? h(C.Button, { variant: 'secondary', size: 'sm', pill: true, onClick: function () { setA('franchise_fixed', fillMsg[0].undo); fillMsg[1]({ text: '이전 값 ' + U.num1(fillMsg[0].undo) + '만 원으로 되돌렸어요.' }); } }, '되돌리기') : null));
                 }).concat([h(C.NumberField, {
                   key: 'goal', id: 'rp-goal', label: GOAL.label, unit: GOAL.unit, value: form.goal, placeholder: '비워 두면 목표 없이 계산',
                   hint: '0~5,000만 원 사이로 적어요.', error: errors.goal,

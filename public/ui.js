@@ -18,12 +18,17 @@
   var RE_SLOT2 = new RegExp(W_SLOT, 'g');
   function clean(x) { // 서버가 준 내부용 문구를 사용자에게 쉬운 말로 바꿔 보여 줘요(서버 원문은 그대로)
     return String(x == null ? '' : x)
-      .replace(RE_SLOT, '공식 자료를 아직 연결하지 않은 시험용 값이에요')
+      .replace(RE_SLOT, '공식 자료를 아직 연결하지 않은 시험용 가상 값이에요')
       .replace(RE_FAKE, '시험용 가상 값')
       .replace(/검색 결과 기준, 고용노동부 원문 미열람/g, '공식 자료로 다시 확인할 예정이에요')
-      .replace(RE_DEV, '시험용').replace(RE_SLOT2, '시험용 값');
+      .replace(RE_DEV, '시험용').replace(RE_SLOT2, '시험용 가상 값');
   }
   function wonText(n) { return Number(n).toLocaleString('ko-KR'); } // 최저임금처럼 '원' 단위 글자 전용
+  // 금액 표기를 한 곳에서 맞춰요: 12,000만 원 / 소수 첫째 자리까지 / 음수는 ASCII '-'
+  function num1(x) { return (Math.round(Math.abs(x) * 10) / 10).toLocaleString('ko-KR', { maximumFractionDigits: 1 }); }
+  function fm(n) { return n == null || isNaN(n) ? '' : (n < 0 ? '-' : '') + num1(n) + '만'; } // 뒤에 ' 원'을 붙여 써요
+  function won(n) { return n == null ? '자료 부족' : fm(n) + ' 원'; }
+  function fr(lo, hi) { if (lo == null || hi == null) return '자료 부족'; return lo === hi ? won(lo) : fm(lo) + ' ~ ' + fm(hi) + ' 원'; }
   function pct(x) { return (x * 100).toFixed(1) + '%'; }
   function goto(hash) { window.location.hash = hash; }
   function reduced() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
@@ -220,6 +225,7 @@
   }
 
   window.MSUI = {
+    fm: fm, won: won, fr: fr, num1: num1,
     h: h, clean: clean, wonText: wonText, pct: pct, goto: goto, reduced: reduced, scrollToEl: scrollToEl, kst: kst,
     getRoute: getRoute, useRoute: useRoute, useMobile: useMobile, nav: nav, announce: announce, buildRegions: buildRegions, buildGlossary: buildGlossary, Glossary: Glossary, Shell: Shell
   };
