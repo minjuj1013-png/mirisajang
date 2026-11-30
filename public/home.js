@@ -726,6 +726,12 @@
       setTimeout(function () { var el = document.getElementById('ms-capital'); if (el) el.focus({ preventScroll: true }); }, 400);
     }
 
+    useEffect(function () { // 서비스 소개에서 '비교해 보기'로 오면 검색 카드로 안내해요
+      if (!U.nav.focusSearch) return undefined;
+      U.nav.focusSearch = false;
+      var tm = setTimeout(function () { U.scrollToEl(document.getElementById('search')); var el = document.getElementById('ms-capital'); if (el) el.focus({ preventScroll: true }); }, 250);
+      return function () { clearTimeout(tm); };
+    }, []);
     function goReport(brandId) { // 현재 입력과 고른 브랜드를 리포트 화면으로 가져가요
       var pick = typeof brandId === 'string' ? brandId : selected;
       U.nav.reportCarry = { form: { capital: form.capital, region: { sido: form.region.sido, sigungu: form.region.sigungu }, staff: form.staff }, brands: pick ? [pick] : [] };

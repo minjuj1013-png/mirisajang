@@ -48,7 +48,7 @@
     var p = window.location.pathname.replace(/\/+$/, '');
     if (/\/stats$/.test(p)) return 'stats';
     var r = window.location.hash.replace(/^#\/?/, '');
-    if (r === 'premium' || r === 'articles' || r === 'faq' || r === 'stats' || r === 'report') return r;
+    if (r === 'premium' || r === 'articles' || r === 'faq' || r === 'stats' || r === 'report' || r === 'about') return r;
     if (r === 'result' || r === 'sample') return r === 'sample' ? 'premium' : 'home'; // 옛 주소
     if (r.indexOf('articles/') === 0) return 'article:' + decodeURIComponent(r.slice(9));
     if (r === '' || r === 'main') return 'home';
@@ -76,7 +76,7 @@
   }
 
   // 프리미엄 페이지로 어디서 왔는지 기억해요('menu' 또는 'teaser').
-  var nav = { premiumFrom: 'menu', reportCarry: null, reportFrom: 'menu' };
+  var nav = { premiumFrom: 'menu', reportCarry: null, reportFrom: 'menu', focusSearch: false };
 
   // 공지 닫은 상태는 이 탭에서만 기억해요(sessionStorage).
   var announce = {
@@ -165,12 +165,13 @@
   // ---------- 공통 뼈대 (머리글 + 본문 + 푸터) ----------
   var NAV = [
     { key: 'home', href: '#/' },
+    { key: 'about', href: '#/about' },
     { key: 'premium', href: '#/premium' },
     { key: 'articles', href: '#/articles' },
     { key: 'faq', href: '#/faq' }
   ];
   function navKeyOf(route) {
-    if (route === 'home' || route === 'premium' || route === 'articles' || route === 'faq') return route;
+    if (route === 'home' || route === 'about' || route === 'premium' || route === 'articles' || route === 'faq') return route;
     if (route === 'report') return 'premium';
     if (route.indexOf('article:') === 0) return 'articles';
     return '';

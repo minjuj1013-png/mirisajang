@@ -301,3 +301,15 @@ p, li, dd { word-break: keep-all; overflow-wrap: break-word; }
   .rp-result .ms-chk { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
   .rp-result .stack, .rp-result .rp-brand { gap: var(--space-2); }
 }
+
+/* ---------- 서비스 소개(#/about) ---------- */
+.about-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-4); }
+.about-grid > * { min-width: 0; }
+.about-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.about-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.about-cols .ms-card { display: grid; gap: var(--space-3); }
+.about-hero__note { margin: 0; color: var(--hero-ink); }
+.about-hero .ms-hero3__actions { margin-top: var(--space-5); }
+.about-cta { justify-items: center; text-align: center; }
+.about-cta__btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
+@media (max-width: 859px) { .about-cols { grid-template-columns: minmax(0, 1fr); } }

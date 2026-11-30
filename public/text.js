@@ -12,7 +12,7 @@
     loadFail: '연결이 원활하지 않아요. 잠시 뒤 다시 눌러 주세요.',
     retry: '다시 불러오기',
 
-    nav: { home: '홈', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', premiumShort: '프리미엄', label: '주 메뉴' },
+    nav: { home: '홈', about: '서비스 소개', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', premiumShort: '프리미엄', label: '주 메뉴' },
 
     // 푸터
     footer: {
@@ -52,10 +52,11 @@
       cardLabel: '내 상황 입력',
       moreTitle: '더 알아보기',
       tiles: [
-        { label: '리포트 체험', href: '#/report', art: 'report', tone: 'blue' },
-        { label: '구성과 가격', href: '#/premium', art: 'coins', tone: 'sun' },
-        { label: '아티클', href: '#/articles', art: 'chart', tone: 'mint' },
-        { label: 'FAQ', href: '#/faq', art: 'compass', tone: 'coral' }
+        { label: '서비스 소개', href: '#/about', art: 'compass', tone: 'blue' },
+        { label: '리포트 체험', href: '#/report', art: 'report', tone: 'sun' },
+        { label: '구성과 가격', href: '#/premium', art: 'coins', tone: 'mint' },
+        { label: '아티클', href: '#/articles', art: 'chart', tone: 'coral' },
+        { label: 'FAQ', href: '#/faq', art: 'bowl', tone: 'blue' }
       ],
       moreCards: [
         { title: '프리미엄 리포트 체험하기', desc: '공개 베타 · 결제 없이 조건을 넣고 리포트를 만들어 볼 수 있어요.', href: '#/report', art: 'report', tag: { tone: 'info', label: '베타' } },
@@ -236,6 +237,60 @@
       { term: '가맹 비용 비율', text: '매출 중 본사에 내는 돈(로열티와 차액가맹금)이 차지하는 비율이에요.' },
       { term: '고정 가맹 비용', text: '매출과 상관없이 매달 본사에 내는 돈이에요. 이런 비용이 없는 브랜드도 있어요.' }
     ],
+
+
+    // 서비스 소개 페이지
+    about: {
+      title: '미리사장은 창업 전에\n숫자부터 보여 드려요.',
+      sub: '내 자본으로 어떤 프랜차이즈를 시작할 수 있는지, 개설비는 어디에 쓰이는지, 한 달 손익은 어느 정도일지를 범위로 미리 그려 봐요.',
+      eyebrow: '서비스 소개',
+      heroBtn1: '내 자본으로 비교해 보기',
+      heroBtn2: '프리미엄 리포트 체험하기',
+      heroNote: '프리미엄 리포트는 공개 베타예요. 결제 없이 체험할 수 있어요.',
+      worryTitle: '이런 고민에서 시작했어요',
+      worryLede: '창업을 알아보는 분들이 자주 막히는 지점이에요.',
+      worries: [
+        { title: '본사 상담 숫자를 믿어도 되는지 모르겠어요', desc: '상담에서 들은 금액이 어떤 기준인지, 빠진 비용은 없는지 혼자 확인하기 어려워요.', art: 'compass', tone: 'blue' },
+        { title: '브랜드마다 따로 열어 봐야 해요', desc: '브랜드마다 공개 방식과 기준이 달라서 한눈에 견주기가 번거로워요.', art: 'checklist', tone: 'sun' },
+        { title: '내 자본으로 가능한지 감이 없어요', desc: '가진 돈으로 어느 브랜드까지 가능한지, 얼마를 더 모으면 달라지는지 알기 어려워요.', art: 'coins', tone: 'mint' }
+      ],
+      stepsTitle: '이렇게 써요',
+      stepsLede: '세 단계면 돼요.',
+      steps: [
+        { title: '1. 내 자본·지역·인원을 입력해요', desc: '보유 자본, 시·도와 시·군·구, 일하는 사람 수(사장님 포함)를 넣어요.', art: 'key', tone: 'blue' },
+        { title: '2. 내 자본으로 가능한 브랜드와 개설비를 확인해요', desc: '브랜드별 본사 공개 개설비와 항목별 금액, 기준 면적, 출처를 내 자본과 견줘 봐요.', art: 'storefront', tone: 'sun' },
+        { title: '3. 프리미엄 리포트에서 내 가정을 넣어 봐요', desc: '공개 베타예요. 가맹 비용 같은 가정을 넣어 월 손익, 회수 기간, 브랜드 비교를 확인해요.', art: 'report', tone: 'mint' }
+      ],
+      showTitle: '무엇을 보여 드리나요',
+      showLede: '지금 구현된 내용 그대로예요.',
+      freeName: '무료',
+      freeItems: ['추천 브랜드 카드와 내 자본 대비 상태', '본사 공개 개설비 항목별 금액', '기준 면적과 부가세 기준', '출처와 확인일', '자본을 더하면 가능한 브랜드 수'],
+      premName: '프리미엄 리포트',
+      premBadge: '공개 베타',
+      premItems: ['개설비 구성 그래프', '내 자본 대비 필요 자금', '내 가정으로 계산한 월 손익·손익분기·회수 기간·매출 변화표', '브랜드 2~3개 나란히 비교', '규칙 기반 자동 분석 코멘트', '본사에 물을 질문 체크리스트', '계산 근거와 출처', '인쇄 · CSV 내보내기'],
+      priceLine: function (p) { return '정식 안내 가격은 ' + p + '(1건당, 구독 아님)이에요. 지금은 결제 없이 베타로 체험할 수 있어요.'; },
+      rulesTitle: '믿고 쓰실 수 있게 지키는 원칙',
+      rulesLede: '숫자를 보여 드릴 때 이 다섯 가지를 지켜요.',
+      where: '어디서 보이나요: ',
+      rules: [
+        { title: '돈은 항상 \'추정\'과 범위로 보여 드려요', where: '결과 카드와 리포트의 \'추정\' 배지, 최소~최대 범위', art: 'chart', tone: 'blue' },
+        { title: '자료가 없으면 0이나 평균으로 채우지 않아요', where: '카드와 리포트의 \'자료 부족\' 표시', art: 'bowl', tone: 'sun' },
+        { title: '개설비는 본사 공개 자료와 출처를 함께 보여 드려요', where: '브랜드 자세히의 출처 보기, 리포트의 \'계산 근거와 출처\'', art: 'checklist', tone: 'mint' },
+        { title: '시험용 가상 값에는 표시를 해요', where: '결과 위 안내와 리포트의 \'시험용 값 포함\' 배지', art: 'pin', tone: 'coral' },
+        { title: '코멘트는 AI가 아니라 정해 둔 규칙으로 만들어요', where: '리포트의 \'자동 분석 코멘트\' 구역(새 숫자를 만들지 않아요)', art: 'report', tone: 'blue' }
+      ],
+      limitTitle: '지금은 이런 한계가 있어요',
+      limits: [
+        '월 매출·임대료·재료비는 아직 실제 자료가 아니라 연습용 시험용 가상 값이 쓰일 수 있어요. 직접 넣은 값만 \'내 입력\'으로 표시돼요.',
+        '시·군·구는 시·도 평균으로 계산해요. 개설비 비교는 지역과 상관없이 같아요.',
+        '실제 창업 판단과 계약은 본사와 가맹거래사에게 꼭 확인해 주세요. 미리사장은 법률 자문이 아니에요.',
+        '브랜드 로고는 각 브랜드의 상표예요. 출처와 설명을 위해 표시해요.'
+      ],
+      ctaTitle: '내 자본으로 먼저 견줘 보세요',
+      ctaBtn: '내 자본으로 비교해 보기',
+      ctaFaq: 'FAQ 보기',
+      ctaArticles: '아티클 읽기'
+    },
 
     // 프리미엄 소개 페이지
     p: {

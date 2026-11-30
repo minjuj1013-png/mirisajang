@@ -33,7 +33,7 @@
 
     var first = useRef(true);
     useEffect(function () {
-      var names = { home: '홈', report: '프리미엄 리포트 체험', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', stats: '사용 통계', notfound: '페이지를 찾을 수 없어요' };
+      var names = { home: '홈', about: '서비스 소개', report: '프리미엄 리포트 체험', premium: '프리미엄 리포트', articles: '아티클', faq: 'FAQ', stats: '사용 통계', notfound: '페이지를 찾을 수 없어요' };
       var nm = names[base] || '';
       if (base === 'article') { var art = (window.ARTICLES || []).filter(function (x) { return x.id === route.slice(8); })[0]; nm = art ? art.title : '아티클'; }
       document.title = (nm || T.brand) + ' · ' + T.brand;
@@ -52,6 +52,8 @@
         h('div', null, h(C.Button, { variant: 'secondary', onClick: loadOptions }, T.retry)));
     } else if (base === 'stats') {
       content = h(window.MSPages.ScreenStats, null);
+    } else if (base === 'about') {
+      content = h(window.MSAbout.ScreenAbout, null);
     } else if (base === 'report') {
       content = h(window.MSReport.ScreenReport, { opts: opts });
     } else if (base === 'premium') {
